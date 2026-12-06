@@ -7,6 +7,6 @@
 // =============================================================
 window.APP_CONFIG = {
   APP_NAME: "Daily Finance",
-  SUPABASE_URL: "",       // masalan: "https://xxxx.supabase.co"
-  SUPABASE_ANON_KEY: "",  // anon public yoki publishable kalit
+  SUPABASE_URL: "https://ftjxurygawbhbhislcsw.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_6McBeLh_l8aO45avT9kYQA_4XVMg-ul",
 };
