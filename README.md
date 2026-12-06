@@ -1,53 +1,108 @@
-# 💼 Daily Finance Report Bot
+# 💼 Daily Finance Report Bot — obunali Telegram bot + Mini App
 
-Kunlik xarajat va daromadlarni yuritish uchun Telegram bot + Mini App.
+Kunlik xarajat va daromadlarni yuritish uchun Telegram bot. Foydalanuvchi 7 kun bepul ishlatadi, keyin oylik obuna to'laydi (kartaga, admin chekni qo'lda tasdiqlaydi). Server kerak emas: hammasi GitHub Pages + Supabase'da, bepul.
 
-**Hech qanday npm paket kerak emas** — faqat Node.js 22.13+ (ichidagi SQLite ishlatiladi).
+| Fayl | Nima |
+|---|---|
+| `index.html` | Mini App: kiritish, statistika, kategoriyalar, sozlamalar, to'lov oynasi, 👑 admin panel |
+| `config.js` | Supabase manzili va ochiq kaliti |
+| `privacy.html` | Maxfiylik siyosati (3 tilda) — Telegram talab qiladi |
+| `supabase/schema.sql` | Baza: jadvallar, obuna mantig'i, xavfsizlik |
+| `supabase/cron.sql` | Har 15 daqiqalik jadval: kunlik hisobot va obuna eslatmalari |
+| `supabase/functions/api` | Mini App so'rovlari |
+| `supabase/functions/bot-webhook` | Bot: buyruqlar, tez kiritish, cheklar, admin tasdig'i |
+| `supabase/functions/cron` | Kunlik hisobot, "obuna ertaga tugaydi", "obuna tugadi" xabarlari |
 
-## Imkoniyatlar
+**Qanday ishlaydi:**
+1. Foydalanuvchi botga `/start` yozadi → tilni tanlaydi (🇺🇿 / 🇷🇺 / 🇬🇧) → **7 kun bepul sinov** boshlanadi.
+2. Mini App'da yoki botda (`25000 ovqat`, `15k taksi`, `+5mln ish haqi`) xarajat kiritadi, statistikani ko'radi, har kuni kechqurun hisobot oladi.
+3. Sinov tugashidan 24 soat oldin bot eslatadi. Tugagach Mini App yopiladi va **to'lov oynasi** chiqadi: narx, karta raqamingiz, "To'ladim — chekni yuborish" tugmasi.
+4. Foydalanuvchi kartaga pul o'tkazib, **chek rasmini botga** yuboradi → chek sizga (adminga) **✅ 1 oy / ✅ 3 oy / ✅ 12 oy / ❌ Rad etish** tugmalari bilan keladi.
+5. Tugmani bosasiz → obuna uzayadi, foydalanuvchiga "To'lov tasdiqlandi" xabari boradi. Ma'lumotlari hech qachon o'chmaydi.
 
-**Mini App**
-- 🏠 Asosiy: bugungi xarajat, oylik jami, kunlik o'rtacha, oylik byudjet progressi, so'nggi yozuvlar
-- ➕ Tez kiritish: summa, kategoriya, izoh, sana (o'tgan kunlarni ham kiritsa bo'ladi), xarajat/daromad
-- 📊 Statistika: Kun / Hafta / Oy / Yil / Hammasi, oldingi davrlarga o'tish, kategoriyalar diagrammasi, kunlik dinamika, o'tgan davr bilan solishtirish, kategoriya bo'yicha filtr
-- 🗂 Kategoriyalar: qo'shish, emoji va rang tanlash, tahrirlash, o'chirish
-- ⚙️ Sozlamalar: oylik byudjet, kunlik hisobot vaqti, CSV (Excel) eksport
+> `config.js` bo'sh bo'lsa, `index.html` **DEMO rejimida** ochiladi. Ko'rish uchun: `?demo=admin&tab=admin` (admin panel), `?demo=expired` (to'lov oynasi), `?lang=ru` (til).
 
-**Bot**
-- Chatda tez yozish: `25000 ovqat`, `15k taksi`, `+5mln ish haqi` (kategoriyani o'zi topadi, "↩️ Bekor qilish" tugmasi bor)
-- `/bugun`, `/hafta`, `/oy` — hisobotlar
-- Har kuni belgilangan soatda avtomatik kunlik hisobot
-- `/excel` — barcha yozuvlarni CSV fayl qilib yuboradi
+---
 
-## Ishga tushirish
+## O'rnatish (taxminan 30–40 daqiqa)
 
-1. **@BotFather** da `/newbot` → tokenni oling.
-2. `.env.example` ni `.env` ga nusxalang va to'ldiring:
-   - `BOT_TOKEN` — token
-   - `WEBAPP_URL` — server turgan **HTTPS** manzil (Telegram faqat HTTPS qabul qiladi)
-3. `npm start`
+### 1. GitHub Pages — Mini App'ni joylash
+1. Repo → *Settings → Pages → Source: Deploy from a branch → `main` / `(root)`* → **Save**.
+2. 1–2 daqiqadan keyin sayt ochiladi: `https://walterblackhack505.github.io/my_exps_bot/`
 
-Bot ishga tushganda menyu tugmasi ("📊 Hisob") va buyruqlar ro'yxatini o'zi o'rnatadi.
+### 2. Telegram bot
+1. [@BotFather](https://t.me/BotFather) → `/newbot` → nom: `Daily Finance Report`, username masalan `my_exps_bot`.
+2. Bergan **tokenni** saqlab qo'ying (hech kimga, hatto chatga ham yubormang).
 
-### Brauzerda sinash (Telegramsiz)
+### 3. Supabase — baza
+1. [supabase.com](https://supabase.com) → **New project** (region: Frankfurt yoki eng yaqini).
+2. *SQL Editor → New query* → `supabase/schema.sql` ichidagini to'liq qo'ying → **Run**.
+3. *Project Settings → API Keys* dan ikki qiymatni `config.js` ga yozing:
+   - `SUPABASE_URL` — `https://xxxx.supabase.co`
+   - `SUPABASE_ANON_KEY` — **anon public** (yoki **publishable**) kalit.
+   ⚠️ `service_role` / `secret` kalitni hech qachon `config.js` ga qo'ymang!
+4. `config.js` ni GitHub'ga yuklang (commit).
+
+### 4. Server funksiyalari
+Kompyuteringizda yoki Codespaces'da, repo papkasida:
+
+```bash
+npx supabase login
+npx supabase link --project-ref XXXX        # XXXX = https://XXXX.supabase.co dagi qism
+
+npx supabase secrets set \
+  TELEGRAM_BOT_TOKEN="123456:ABC..." \
+  WEBAPP_URL="https://walterblackhack505.github.io/my_exps_bot/" \
+  WEBHOOK_SECRET="istalgan-uzun-maxfiy-soz-1" \
+  CRON_SECRET="istalgan-uzun-maxfiy-soz-2" \
+  BOT_NAME="Daily Finance"
+
+npx supabase functions deploy api         --no-verify-jwt
+npx supabase functions deploy bot-webhook --no-verify-jwt
+npx supabase functions deploy cron        --no-verify-jwt
 ```
-npm run dev
-```
-→ http://localhost:3000 (test foydalanuvchi bilan ochiladi)
 
-### Qayerga joylash
-- **VPS** (eng yaxshisi): `npm start` + nginx/Caddy orqali HTTPS, `pm2` bilan doimiy ishlatish.
-- **Render / Railway**: Node servis sifatida; `data/` papka uchun **doimiy disk (persistent volume)** ulang, aks holda qayta ishga tushganda ma'lumot o'chadi.
-- **GitHub Codespaces**: faqat sinov uchun — port 3000 ni *Public* qiling va shu manzilni `WEBAPP_URL` ga yozing.
+### 5. Botni serverga ulash (webhook)
+Brauzerda oching (o'z qiymatlaringiz bilan):
+```
+https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://XXXX.supabase.co/functions/v1/bot-webhook&secret_token=<WEBHOOK_SECRET>
+```
+`"ok":true` chiqsa tayyor.
+
+### 6. O'zingizni admin qilish
+1. Botga `/start` yozing, tilni tanlang, so'ng `/id` yozing — bot ID'ingizni yuboradi.
+2. ```bash
+   npx supabase secrets set ADMIN_IDS="123456789"
+   ```
+   Bir nechta admin bo'lsa vergul bilan: `"123456789,987654321"`. Cheklar hamma adminga boradi.
+3. Endi Mini App'da pastki menyuda **👑 Admin** chiqadi (yoki botda `/admin`).
+4. **👑 Admin → ⚙️ Sozlama**: **karta raqami**, karta egasi, narx (standart 20 000 so'm), sinov kunlari, yordam username'ini kiriting → **Saqlash**.
+
+### 7. Kunlik hisobot jadvali
+`supabase/cron.sql` ichidagi `XXXX` va `CRON_SECRET` ni o'zingiznikiga almashtiring → *SQL Editor* da **Run**.
+
+### 8. Maxfiylik siyosati
+Telegram pullik botlardan maxfiylik siyosatini talab qiladi. Havola: `https://walterblackhack505.github.io/my_exps_bot/privacy.html` — uni BotFather'da bot sozlamalariga va bot tavsifiga qo'shing.
+
+✅ Tayyor! Boshqa akkauntdan botga kirib sinab ko'ring.
+
+---
+
+## Kundalik ish
+- **Cheklar:** chek kelganda botda tugmani bosing. Yoki Mini App → 👑 Admin → 🧾 To'lov.
+- **Qo'lda obuna berish** (do'stlarga, reklama uchun): 👑 Admin → 👥 Mijozlar → *+30 kun* / *+7 kun* / *Boshqa…* (manfiy son — muddatni qisqartiradi).
+- **Statistika:** tushum (shu oy / jami / oylar bo'yicha), foydalanuvchilar, to'lagan / sinovda / tugagan, konversiya.
+- **Xabar tarqatish:** 👑 Admin → 📣 Xabar. Hammaga yoki faqat to'laganlarga / sinovdagilarga / obunasi tugaganlarga. Avval *Sinov — o'zimga*. Haftasiga 1–2 tadan oshirmang.
+- **Narxni o'zgartirish:** 👑 Admin → ⚙️ Sozlama. Keyingi to'lovlardan amal qiladi.
+
+## Bot buyruqlari
+`/start`, `/today` (`/bugun`), `/week` (`/hafta`), `/month` (`/oy`), `/report` — kunlik hisobotni yoqish/o'chirish, `/export` — Excel (CSV), `/pay` — obuna holati va to'lov, `/lang`, `/help`, `/id`, `/admin` (faqat admin).
 
 ## Xavfsizlik
-- Har bir so'rov Telegram `initData` imzosi bilan tekshiriladi — har kim faqat o'z ma'lumotini ko'radi.
-- Serverda `DEV_MODE=0` bo'lishi shart.
-- Ma'lumotlar `data/finance.db` faylida — vaqti-vaqti bilan nusxa (backup) oling.
+- Har bir so'rov Telegram imzosi (`initData`) bilan tekshiriladi. Har kim faqat o'z yozuvlarini ko'radi.
+- Jadvallarni ochiq kalit bilan o'qib bo'lmaydi — ma'lumotga faqat server funksiyalari kiradi.
+- Admin panel faqat `ADMIN_IDS` dagi Telegram akkauntlarga ochiladi.
+- Bir chekni ikki admin bir vaqtda tasdiqlasa ham, obuna ikki marta qo'shilmaydi.
 
-## Tuzilma
-```
-server.js          — API + bot + kunlik hisobot rejalashtiruvchisi
-public/index.html  — Mini App (bitta fayl)
-data/finance.db    — SQLite baza (avtomatik yaratiladi)
-```
+## ⚠️ To'lov usuli haqida
+Telegram qoidalariga ko'ra, bot ichida raqamli xizmatlar uchun to'lov Telegram Stars orqali qabul qilinishi kerak. Kartaga to'g'ridan-to'g'ri to'lov qabul qilish bu qoidaga zid, va Telegram botni cheklashi mumkin. Bu usul egasi tomonidan ongli tanlangan. Keyin Stars'ga o'tish kerak bo'lsa, to'lov qismini almashtirish mumkin — qolgan hamma narsa o'zgarmaydi.

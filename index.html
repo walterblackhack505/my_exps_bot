@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Daily Finance</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="config.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-secondary-bg-color, #f2f3f7);
+    --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+    --text: var(--tg-theme-text-color, #0f172a);
+    --hint: var(--tg-theme-hint-color, #8a94a6);
+    --accent: var(--tg-theme-button-color, #2f80ed);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --red: #e5484d; --green: #12a150; --amber: #d97706;
+    --line: color-mix(in srgb, var(--hint) 22%, transparent);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); min-height: 100vh; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  input, select, textarea { font: inherit; color: var(--text); }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px 0; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .muted { color: var(--hint); font-size: 13px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .between { justify-content: space-between; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--hint); margin: 18px 4px 8px; font-weight: 600; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .exp { color: var(--red); } .inc { color: var(--green); }
+
+  .hero { background: var(--accent); color: var(--accent-text); }
+  .hero .muted { color: color-mix(in srgb, var(--accent-text) 75%, transparent); }
+  .hero .big { font-size: 32px; font-weight: 700; margin: 4px 0 12px; letter-spacing: -.02em; }
+  .hero .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hero .pill { background: color-mix(in srgb, var(--accent-text) 16%, transparent); border-radius: 12px; padding: 10px 12px; }
+  .hero .pill b { display: block; font-size: 16px; }
+  .budget { margin-top: 12px; }
+  .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 6px; }
+  .hero .bar { background: color-mix(in srgb, var(--accent-text) 22%, transparent); }
+  .bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent-text); transition: width .4s; }
+  .bar i.over { background: #ffb4b4; }
+  .subline { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; padding: 10px 14px; border-radius: 12px; margin-bottom: 12px; background: var(--card); }
+  .subline.warn { background: color-mix(in srgb, var(--amber) 14%, var(--card)); }
+  .subline button { color: var(--accent); font-weight: 600; font-size: 13px; }
+
+  .day-head { display: flex; justify-content: space-between; padding: 10px 4px 6px; font-size: 13px; color: var(--hint); font-weight: 600; }
+  .tx { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .tx:last-child { border-bottom: 0; }
+  .ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex: none; }
+  .tx .mid { flex: 1; min-width: 0; }
+  .tx .mid div:first-child { font-weight: 600; }
+  .tx .mid .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { text-align: center; color: var(--hint); padding: 28px 10px; }
+  .empty .e { font-size: 40px; margin-bottom: 6px; }
+
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); display: flex; justify-content: space-around; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); z-index: 5; }
+  nav button { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--hint); padding: 4px 6px; min-width: 56px; }
+  nav button span { font-size: 21px; line-height: 1.2; filter: grayscale(1); opacity: .7; }
+  nav button.on { color: var(--accent); }
+  nav button.on span { filter: none; opacity: 1; }
+  nav .add { background: var(--accent); color: var(--accent-text); width: 54px; height: 54px; min-width: 0; border-radius: 50%; margin-top: -24px; font-size: 30px; justify-content: center; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+  .seg { display: flex; background: var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; padding: 8px 4px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--hint); }
+  .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .seg.type button.on[data-v=expense] { color: var(--red); }
+  .seg.type button.on[data-v=income] { color: var(--green); }
+  .nav-period { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 4px; }
+  .nav-period button { width: 36px; height: 36px; border-radius: 10px; background: var(--card); font-size: 18px; }
+  .nav-period button:disabled { opacity: .35; }
+  .nav-period b { font-size: 16px; }
+
+  .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .totals .card { margin: 0; padding: 12px; }
+  .totals b { display: block; font-size: 15px; margin-top: 2px; }
+  .donut-wrap { display: flex; align-items: center; gap: 16px; }
+  .donut-wrap svg { flex: none; }
+  .legend { flex: 1; min-width: 0; font-size: 13px; }
+  .legend div { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  .legend i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .legend span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .catrow { display: flex; align-items: center; gap: 12px; padding: 9px 0; width: 100%; text-align: left; }
+  .catrow .mid { flex: 1; min-width: 0; }
+  .catrow .bar { height: 6px; }
+  .catrow .bar i { background: var(--c); }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .insight { display: flex; gap: 10px; padding: 8px 0; font-size: 14px; }
+
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
+  .backdrop.on { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 92vh; overflow-y: auto; background: var(--bg); border-radius: 20px 20px 0 0; padding: 10px 14px calc(16px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s ease; z-index: 11; max-width: 560px; margin: 0 auto; }
+  .sheet.on { transform: none; }
+  .grab { width: 38px; height: 5px; border-radius: 9px; background: var(--line); margin: 0 auto 12px; }
+  .amount { width: 100%; border: 0; background: transparent; font-size: 40px; font-weight: 700; text-align: center; outline: none; padding: 8px 0 0; letter-spacing: -.02em; }
+  .amount-cur { text-align: center; color: var(--hint); margin-bottom: 10px; }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
+  .quick button { background: var(--card); border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
+  .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  .cats button { background: var(--card); border-radius: 14px; padding: 10px 4px 8px; font-size: 11.5px; line-height: 1.2; border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 74px; word-break: break-word; }
+  .cats button .em { font-size: 24px; }
+  .cats button.on { border-color: var(--accent); }
+  .field { background: var(--card); border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 0 12px; margin-bottom: 8px; }
+  .field input, .field select, .field textarea { flex: 1; border: 0; background: transparent; padding: 13px 0; outline: none; min-width: 0; resize: vertical; }
+  .btn { width: 100%; background: var(--accent); color: var(--accent-text); border-radius: 12px; padding: 14px; font-weight: 600; font-size: 16px; margin-top: 6px; }
+  .btn:disabled { opacity: .6; }
+  .btn.ghost { background: var(--card); color: var(--red); }
+  .btn.sec { background: var(--card); color: var(--accent); }
+  .btn.sm { width: auto; padding: 8px 12px; font-size: 13px; margin: 0; border-radius: 10px; }
+  .emojis { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 6px 0 10px; }
+  .emojis button { font-size: 22px; padding: 6px 0; border-radius: 10px; }
+  .emojis button.on { background: var(--card); outline: 2px solid var(--accent); }
+  .colors { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .colors button { width: 30px; height: 30px; border-radius: 50%; }
+  .colors button.on { outline: 3px solid var(--text); outline-offset: 2px; }
+
+  .set { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); gap: 12px; }
+  .set:last-child { border-bottom: 0; }
+  .switch { width: 50px; height: 30px; border-radius: 99px; background: var(--line); position: relative; flex: none; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s; }
+  .switch.on { background: var(--green); }
+  .switch.on::after { transform: translateX(20px); }
+  .set input, .set select { border: 0; background: var(--bg); border-radius: 10px; padding: 8px 10px; width: 150px; text-align: right; outline: none; }
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0; background: var(--text); color: var(--card); padding: 10px 16px; border-radius: 12px; font-size: 14px; transition: .25s; z-index: 20; max-width: 90vw; pointer-events: none; }
+  .toast.on { transform: translate(-50%, 0); opacity: 1; }
+  .hidden { display: none !important; }
+  .loading { text-align: center; padding: 80px 0; color: var(--hint); }
+
+  /* Paywall */
+  .paywall { text-align: center; padding-top: 24px; }
+  .paywall .e { font-size: 56px; }
+  .paywall h1 { font-size: 22px; margin: 8px 0 6px; }
+  .price { font-size: 34px; font-weight: 800; margin: 8px 0 2px; letter-spacing: -.02em; }
+  .cardbox { background: var(--card); border-radius: 16px; padding: 16px; margin: 16px 0 10px; text-align: left; }
+  .seg.adm button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; font-size: 18px; }
+  .seg.adm small { font-size: 11px; }
+  .cardnum { white-space: nowrap; font-size: 19px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+  .steps { text-align: left; font-size: 14px; margin: 14px 4px; padding-left: 20px; }
+  .steps li { margin: 6px 0; }
+
+  /* Admin */
+  .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .kpis .card { margin: 0; padding: 12px; }
+  .kpis b { display: block; font-size: 20px; margin-top: 2px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+  .b-paid { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+  .b-trial { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+  .b-expired { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
+  .urow { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .urow:last-child { border-bottom: 0; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .demo-flag { position: fixed; top: 6px; right: 6px; background: var(--amber); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; z-index: 30; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="loading">…</div></div>
+
+<nav id="nav" class="hidden"></nav>
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+try { tg?.setHeaderColor?.('secondary_bg_color'); tg?.setBackgroundColor?.('secondary_bg_color'); } catch {}
+const CFG = window.APP_CONFIG || {};
+const DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
+const QS = new URLSearchParams(location.search);
+
+// ================= Tarjimalar =================
+const I18N = {
+  uz: {
+    hello: 'Salom', today_exp: 'Bugungi xarajat', month_exp: '{m} xarajati', avg_day: "O'rtacha / kun", cur: "so'm",
+    budget_line: 'Oylik byudjet: {a} / {b}', per_day: "Kuniga ~{n} so'm sarflash mumkin", over: "Byudjetdan {n} so'm oshdi",
+    month_inc: '💰 Oy daromadi', recent: "So'nggi yozuvlar", empty_tx: "Hali yozuv yo'q.<br>Pastdagi <b>+</b> tugmasi bilan birinchi xarajatni kiriting.",
+    t_home: 'Asosiy', t_stats: 'Statistika', t_cats: 'Kategoriya', t_set: 'Sozlama', t_admin: 'Admin',
+    p_day: 'Kun', p_week: 'Hafta', p_month: 'Oy', p_year: 'Yil', p_all: 'Hammasi', all_time: 'Barcha vaqt',
+    expense: 'Xarajat', income: 'Daromad', balance: 'Balans', expenses: 'Xarajatlar', incomes: 'Daromadlar', total: 'Jami', mln: 'mln',
+    no_data: "Bu davrda yozuv yo'q", dynamics: 'Dinamika', ins_avg: "O'rtacha kuniga <b>{n}</b> so'm", ins_max: 'Eng katta: <b>{n}</b> — {c} ({d})',
+    ins_top: "Eng ko'p: <b>{d}</b> — {n}", ins_prev_m: "O'tgan oyga nisbatan <b>{p}</b> ({n})", ins_prev_w: "O'tgan haftaga nisbatan <b>{p}</b> ({n})",
+    categories: 'Kategoriyalar', records: 'Yozuvlar', show_all: '(barchasi)', n_records: '{n} ta yozuv', n_cats: '{n} ta kategoriya', pcs: '{n} ta',
+    new_cat: '+ Yangi kategoriya', edit_cat: 'Kategoriyani tahrirlash', add_cat: 'Yangi kategoriya', cat_ph: 'Nomi, masalan: Kafe', icon: 'Belgi', color: 'Rang',
+    save: 'Saqlash', del: "O'chirish", add: "Qo'shish", note_ph: 'Izoh (ixtiyoriy)', need_amount: 'Summani kiriting', need_cat: 'Kategoriyani tanlang', need_name: 'Nom kiriting',
+    added: "Qo'shildi ✅", saved: 'Saqlandi', deleted: "O'chirildi", del_tx: "Yozuv o'chirilsinmi?", del_cat: '"{n}" o\'chirilsinmi? Eski yozuvlar statistikada qoladi.',
+    budget: 'Byudjet', m_budget: 'Oylik byudjet', no_budget: '0 — byudjetsiz', bot_reports: 'Bot hisobotlari', daily: 'Kunlik hisobot', daily_sub: 'Har kuni bot orqali yuboriladi',
+    send_time: 'Yuborish vaqti', get_now: 'Hozir olish', r_today: 'Bugun', r_week: 'Hafta', r_month: 'Oy', export: '📁 Excel (CSV) faylni botga yuborish',
+    sent_bot: 'Botga yuborildi ✅', quick_hint: 'Botda tez kiritish: <b>25000 ovqat</b>, <b>15k taksi</b>, <b>+5mln ish haqi</b>', language: 'Til',
+    subscription: 'Obuna', s_trial: '🎁 Bepul sinov: yana {n} kun', s_paid: '✅ Obuna {d} gacha', s_exp: '⛔️ Obuna tugagan', pay: "To'lash", extend: 'Uzaytirish',
+    pw_title: 'Obuna muddati tugadi', pw_text: "Ma'lumotlaringiz saqlanib turibdi. Obunani to'lang — hammasi qaytadi.", per_month: '/ oy',
+    card: 'Karta raqami', copy: 'Nusxa olish', copied: 'Nusxa olindi ✅',
+    pw_s1: "Kartaga {p} (yoki 3 oy, 12 oy uchun mos summa) o'tkazing", pw_s2: "To'lov chekini (skrinshot) botga yuboring", pw_s3: 'Admin tekshirib, obunani yoqadi',
+    paid_btn: "✅ To'ladim — chekni yuborish", pw_no_card: "To'lov ma'lumotlari hali kiritilmagan. Admin bilan bog'laning.", support: 'Yordam',
+    open_tg: 'Ilovani Telegram ichidagi bot orqali oching.', err: 'Xatolik yuz berdi', today: 'Bugun', yesterday: 'Kecha', demo: 'DEMO',
+    months: ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'],
+    mon: ['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek'], wd: ['Dush','Sesh','Chor','Pay','Jum','Shan','Yak'],
+  },
+  ru: {
+    hello: 'Привет', today_exp: 'Расходы сегодня', month_exp: 'Расходы за {m}', avg_day: 'В среднем / день', cur: 'сум',
+    budget_line: 'Бюджет на месяц: {a} / {b}', per_day: 'Можно тратить ~{n} сум в день', over: 'Бюджет превышен на {n} сум',
+    month_inc: '💰 Доход за месяц', recent: 'Последние записи', empty_tx: 'Записей пока нет.<br>Нажмите <b>+</b> внизу, чтобы добавить первый расход.',
+    t_home: 'Главная', t_stats: 'Статистика', t_cats: 'Категории', t_set: 'Настройки', t_admin: 'Админ',
+    p_day: 'День', p_week: 'Неделя', p_month: 'Месяц', p_year: 'Год', p_all: 'Всё', all_time: 'За всё время',
+    expense: 'Расход', income: 'Доход', balance: 'Баланс', expenses: 'Расходы', incomes: 'Доходы', total: 'Всего', mln: 'млн',
+    no_data: 'Нет записей за период', dynamics: 'Динамика', ins_avg: 'В среднем <b>{n}</b> сум в день', ins_max: 'Самый крупный: <b>{n}</b> — {c} ({d})',
+    ins_top: 'Больше всего: <b>{d}</b> — {n}', ins_prev_m: 'К прошлому месяцу: <b>{p}</b> ({n})', ins_prev_w: 'К прошлой неделе: <b>{p}</b> ({n})',
+    categories: 'Категории', records: 'Записи', show_all: '(все)', n_records: 'записей: {n}', n_cats: 'категорий: {n}', pcs: '{n} шт.',
+    new_cat: '+ Новая категория', edit_cat: 'Редактировать категорию', add_cat: 'Новая категория', cat_ph: 'Название, например: Кафе', icon: 'Значок', color: 'Цвет',
+    save: 'Сохранить', del: 'Удалить', add: 'Добавить', note_ph: 'Комментарий (необязательно)', need_amount: 'Введите сумму', need_cat: 'Выберите категорию', need_name: 'Введите название',
+    added: 'Добавлено ✅', saved: 'Сохранено', deleted: 'Удалено', del_tx: 'Удалить запись?', del_cat: 'Удалить «{n}»? Старые записи останутся в статистике.',
+    budget: 'Бюджет', m_budget: 'Бюджет на месяц', no_budget: '0 — без бюджета', bot_reports: 'Отчёты в боте', daily: 'Ежедневный отчёт', daily_sub: 'Бот присылает каждый день',
+    send_time: 'Время отправки', get_now: 'Получить сейчас', r_today: 'Сегодня', r_week: 'Неделя', r_month: 'Месяц', export: '📁 Отправить файл Excel (CSV) в бот',
+    sent_bot: 'Отправлено в бот ✅', quick_hint: 'Быстрый ввод в боте: <b>25000 продукты</b>, <b>15k такси</b>, <b>+5mln зарплата</b>', language: 'Язык',
+    subscription: 'Подписка', s_trial: '🎁 Бесплатно: ещё {n} дн.', s_paid: '✅ Подписка до {d}', s_exp: '⛔️ Подписка истекла', pay: 'Оплатить', extend: 'Продлить',
+    pw_title: 'Срок подписки истёк', pw_text: 'Ваши данные сохранены. Оплатите подписку — и всё вернётся.', per_month: '/ мес.',
+    card: 'Номер карты', copy: 'Копировать', copied: 'Скопировано ✅',
+    pw_s1: 'Переведите на карту {p} (или сумму за 3 / 12 месяцев)', pw_s2: 'Отправьте чек (скриншот) в бот', pw_s3: 'Админ проверит и включит подписку',
+    paid_btn: '✅ Я оплатил — отправить чек', pw_no_card: 'Реквизиты ещё не указаны. Свяжитесь с админом.', support: 'Поддержка',
+    open_tg: 'Откройте приложение через бота в Telegram.', err: 'Произошла ошибка', today: 'Сегодня', yesterday: 'Вчера', demo: 'ДЕМО',
+    months: ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],
+    mon: ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'], wd: ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],
+  },
+  en: {
+    hello: 'Hi', today_exp: 'Spent today', month_exp: '{m} spending', avg_day: 'Average / day', cur: 'UZS',
+    budget_line: 'Monthly budget: {a} / {b}', per_day: 'You can spend ~{n} a day', over: 'Over budget by {n}',
+    month_inc: '💰 Income this month', recent: 'Recent records', empty_tx: 'No records yet.<br>Tap <b>+</b> below to add your first expense.',
+    t_home: 'Home', t_stats: 'Stats', t_cats: 'Categories', t_set: 'Settings', t_admin: 'Admin',
+    p_day: 'Day', p_week: 'Week', p_month: 'Month', p_year: 'Year', p_all: 'All', all_time: 'All time',
+    expense: 'Expense', income: 'Income', balance: 'Balance', expenses: 'Expenses', incomes: 'Income', total: 'Total', mln: 'M',
+    no_data: 'No records in this period', dynamics: 'Trend', ins_avg: 'Average <b>{n}</b> a day', ins_max: 'Biggest: <b>{n}</b> — {c} ({d})',
+    ins_top: 'Top: <b>{d}</b> — {n}', ins_prev_m: 'vs last month: <b>{p}</b> ({n})', ins_prev_w: 'vs last week: <b>{p}</b> ({n})',
+    categories: 'Categories', records: 'Records', show_all: '(all)', n_records: '{n} records', n_cats: '{n} categories', pcs: '{n}',
+    new_cat: '+ New category', edit_cat: 'Edit category', add_cat: 'New category', cat_ph: 'Name, e.g. Cafe', icon: 'Icon', color: 'Color',
+    save: 'Save', del: 'Delete', add: 'Add', note_ph: 'Note (optional)', need_amount: 'Enter an amount', need_cat: 'Choose a category', need_name: 'Enter a name',
+    added: 'Added ✅', saved: 'Saved', deleted: 'Deleted', del_tx: 'Delete this record?', del_cat: 'Delete "{n}"? Old records stay in your stats.',
+    budget: 'Budget', m_budget: 'Monthly budget', no_budget: '0 — no budget', bot_reports: 'Bot reports', daily: 'Daily report', daily_sub: 'Sent by the bot every day',
+    send_time: 'Send at', get_now: 'Get now', r_today: 'Today', r_week: 'Week', r_month: 'Month', export: '📁 Send Excel (CSV) file to the bot',
+    sent_bot: 'Sent to the bot ✅', quick_hint: 'Quick entry in the bot: <b>25000 food</b>, <b>15k taxi</b>, <b>+5mln salary</b>', language: 'Language',
+    subscription: 'Subscription', s_trial: '🎁 Free trial: {n} days left', s_paid: '✅ Subscribed until {d}', s_exp: '⛔️ Subscription expired', pay: 'Pay', extend: 'Extend',
+    pw_title: 'Your subscription has expired', pw_text: 'Your data is safe. Pay for a subscription to get everything back.', per_month: '/ month',
+    card: 'Card number', copy: 'Copy', copied: 'Copied ✅',
+    pw_s1: 'Transfer {p} to the card (or the amount for 3 / 12 months)', pw_s2: 'Send the receipt (screenshot) to the bot', pw_s3: 'The admin checks it and turns your subscription on',
+    paid_btn: "✅ I've paid — send receipt", pw_no_card: "Payment details haven't been set yet. Please contact the admin.", support: 'Support',
+    open_tg: 'Open the app from the bot in Telegram.', err: 'Something went wrong', today: 'Today', yesterday: 'Yesterday', demo: 'DEMO',
+    months: ['January','February','March','April','May','June','July','August','September','October','November','December'],
+    mon: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], wd: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+  },
+};
+let LANG = ['uz', 'ru', 'en'].includes(QS.get('lang')) ? QS.get('lang') : 'uz';
+const L = (k, v = {}) => { let s = I18N[LANG][k] ?? I18N.uz[k] ?? k; if (typeof s === 'string') for (const [a, b] of Object.entries(v)) s = s.replaceAll(`{${a}}`, b); return s; };
+
+const S = { tab: QS.get('tab') || 'home', user: null, settings: {}, cats: [], allCats: [], txs: [], today: '', isAdmin: false,
+  period: 'month', anchor: '', statType: 'expense', catTab: 'expense', catFilter: null,
+  adm: { sub: 'dash', filter: 'all', search: '', data: null } };
+
+const EMOJIS = ['🍔','🍕','☕','🛒','🚕','⛽','🚇','🏠','💡','🔥','💧','📱','💻','👕','👟','💊','🏥','🎉','🎬','🎮','🎓','📚','🎁','👶','🐶','✈️','🏋️','💇','🧾','💳','🏦','💼','💰','📈','🤝','🕌','❤️','🔧','🚗','📦'];
+const COLORS = ['#F59E0B','#3B82F6','#8B5CF6','#14B8A6','#06B6D4','#EC4899','#EF4444','#A855F7','#6366F1','#84CC16','#F97316','#10B981','#64748B','#0EA5E9'];
+
+// ================= Yordamchilar =================
+const $ = (s, r = document) => r.querySelector(s);
+const fmt = (n) => Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+const haptic = (t = 'light') => { try { t === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred(t); } catch {} };
+const D = (s) => new Date(s + 'T00:00:00Z');
+const ds = (d) => d.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return ds(d); };
+const weekStart = (s) => addDays(s, -((D(s).getUTCDay() + 6) % 7));
+const lastOfMonth = (s) => { const d = D(s.slice(0, 8) + '01'); d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); return ds(d); };
+const addMonths = (s, n) => { const d = D(s.slice(0, 8) + '01'); d.setUTCMonth(d.getUTCMonth() + n); return ds(d); };
+const dmy = (iso) => String(iso || '').slice(0, 10).split('-').reverse().join('.');
+const catById = (id) => S.allCats.find((c) => c.id === id) || { name: '—', emoji: '📦', color: '#64748B' };
+const parseNum = (s) => Number(String(s).replace(/\D/g, '')) || 0;
+function fmtInput(el) { const n = parseNum(el.value); el.value = n ? fmt(n) : ''; }
+function dayLabel(s) {
+  if (s === S.today) return L('today');
+  if (s === addDays(S.today, -1)) return L('yesterday');
+  const d = D(s);
+  return `${d.getUTCDate()} ${L('mon')[d.getUTCMonth()]}, ${L('wd')[(d.getUTCDay() + 6) % 7]}`;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
+const ERR = { uz: { bad_amount: "Summa noto'g'ri", bad_category: 'Kategoriya topilmadi', bad_name: 'Nom kiriting', auth: 'Ilovani bot orqali oching', subscription: 'Obuna tugagan' },
+              ru: { bad_amount: 'Неверная сумма', bad_category: 'Категория не найдена', bad_name: 'Введите название', auth: 'Откройте через бота', subscription: 'Подписка истекла' },
+              en: { bad_amount: 'Invalid amount', bad_category: 'Category not found', bad_name: 'Enter a name', auth: 'Open via the bot', subscription: 'Subscription expired' } };
+
+async function api(action, body = {}) {
+  if (DEMO) return demoApi(action, body);
+  const r = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/functions/v1/api', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: CFG.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + CFG.SUPABASE_ANON_KEY, 'X-Init-Data': tg?.initData || '' },
+    body: JSON.stringify({ action, ...body }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 402) { S.user = j.user; render(); throw new Error(ERR[LANG].subscription); }
+  if (!r.ok) throw new Error(ERR[LANG][j.error] || L('err'));
+  return j;
+}
+
+// ================= Yuklash =================
+async function load() {
+  try {
+    const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return null; } })();
+    const b = await api('bootstrap', { tz, lang: LANG });
+    applyBootstrap(b);
+    render();
+  } catch (e) {
+    $('#app').innerHTML = `<div class="empty"><div class="e">⚠️</div>${esc(e.message)}<br><br><span class="muted">${L('open_tg')}</span></div>`;
+  }
+}
+function applyBootstrap(b) {
+  S.user = b.user; S.settings = b.settings || {}; S.isAdmin = !!b.is_admin;
+  S.today = b.user.today; if (!S.anchor) S.anchor = S.today;
+  LANG = b.user.lang || LANG; document.documentElement.lang = LANG;
+  S.allCats = b.categories || []; S.cats = S.allCats.filter((c) => !c.archived);
+  S.txs = b.transactions || [];
+  if (S.tab === 'admin' && !S.isAdmin) S.tab = 'home';
+}
+async function reload() { applyBootstrap(await api('bootstrap')); }
+
+const sum = (list, type) => list.reduce((a, t) => a + (t.type === type ? Number(t.amount) : 0), 0);
+const inRange = (from, to) => S.txs.filter((t) => t.date >= from && t.date <= to);
+const active = () => S.user?.sub?.active || S.isAdmin;
+
+// ================= Render =================
+function renderNav() {
+  const tabs = [['home', '🏠'], ['stats', '📊'], ['add'], ['cats', '🗂'], [S.isAdmin ? 'admin' : 'settings', S.isAdmin ? '👑' : '⚙️']];
+  $('#nav').innerHTML = tabs.map(([k, e]) => k === 'add'
+    ? `<button class="add" data-tab="add">+</button>`
+    : `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><span>${e}</span>${L({ home: 't_home', stats: 't_stats', cats: 't_cats', settings: 't_set', admin: 't_admin' }[k])}</button>`).join('');
+  $('#nav').classList.toggle('hidden', !active());
+}
+function render() {
+  renderNav();
+  const app = $('#app');
+  if (!active()) { app.innerHTML = viewPaywall(); return; }
+  app.innerHTML = ({ home: viewHome, stats: viewStats, cats: viewCats, settings: viewSettings, admin: viewAdmin }[S.tab] || viewHome)();
+  if (S.tab === 'stats') bindStats();
+  if (S.tab === 'admin') afterAdmin();
+}
+
+function subLine() {
+  const s = S.user.sub;
+  if (S.isAdmin && !s.active) return '';
+  const warn = s.kind === 'trial' || s.days_left <= 3;
+  const txt = s.kind === 'paid' ? L('s_paid', { d: dmy(s.until) }) : L('s_trial', { n: s.days_left });
+  return `<div class="subline ${warn ? 'warn' : ''}"><span>${txt}</span><button onclick="openPay()">${s.kind === 'paid' ? L('extend') : L('pay')}</button></div>`;
+}
+
+function txListHtml(list, limit) {
+  if (!list.length) return `<div class="card empty"><div class="e">🧾</div>${L('empty_tx')}</div>`;
+  const groups = new Map();
+  for (const t of list.slice(0, limit || list.length)) { if (!groups.has(t.date)) groups.set(t.date, []); groups.get(t.date).push(t); }
+  let h = '';
+  for (const [date, items] of groups) {
+    const e = sum(items, 'expense'), i = sum(items, 'income');
+    h += `<div class="day-head"><span>${dayLabel(date)}</span><span class="num">${e ? '−' + fmt(e) : ''}${e && i ? ' · ' : ''}${i ? '+' + fmt(i) : ''}</span></div><div class="card" style="padding:4px 16px">`;
+    for (const t of items) {
+      const c = catById(t.category_id);
+      h += `<div class="tx" onclick="openTx(${t.id})"><div class="ico" style="background:${c.color}22">${c.emoji}</div>
+        <div class="mid"><div>${esc(c.name)}</div><div class="muted">${t.note ? esc(t.note) : (t.type === 'income' ? L('income') : L('expense'))}</div></div>
+        <div class="num ${t.type === 'expense' ? 'exp' : 'inc'}" style="font-weight:600">${t.type === 'expense' ? '−' : '+'}${fmt(t.amount)}</div></div>`;
+    }
+    h += '</div>';
+  }
+  return h;
+}
+
+function viewHome() {
+  const todayTx = inRange(S.today, S.today);
+  const mTx = inRange(S.today.slice(0, 8) + '01', S.today);
+  const te = sum(todayTx, 'expense'), me = sum(mTx, 'expense'), mi = sum(mTx, 'income');
+  const days = Number(S.today.slice(8));
+  const budget = Number(S.user.monthly_budget);
+  let budgetHtml = '';
+  if (budget > 0) {
+    const pct = Math.min(100, Math.round(me / budget * 100));
+    const daysLeft = Number(lastOfMonth(S.today).slice(8)) - days + 1;
+    const left = budget - me;
+    budgetHtml = `<div class="budget"><div class="row between muted"><span>${L('budget_line', { a: fmt(me), b: fmt(budget) })}</span><span>${Math.round(me / budget * 100)}%</span></div>
+      <div class="bar"><i class="${me > budget ? 'over' : ''}" style="width:${pct}%"></i></div>
+      <div class="muted" style="margin-top:6px">${left >= 0 ? L('per_day', { n: fmt(left / daysLeft) }) : L('over', { n: fmt(-left) })}</div></div>`;
+  }
+  const name = tg?.initDataUnsafe?.user?.first_name || S.user.first_name || '';
+  return `
+    <div class="muted" style="margin:2px 4px 10px">${L('hello')}${name ? ', ' + esc(name) : ''} 👋</div>
+    ${subLine()}
+    <div class="card hero">
+      <div class="muted">${L('today_exp')}</div>
+      <div class="big num">${fmt(te)} <span style="font-size:18px;font-weight:600">${L('cur')}</span></div>
+      <div class="split">
+        <div class="pill"><span class="muted">${L('month_exp', { m: L('months')[Number(S.today.slice(5, 7)) - 1] })}</span><b class="num">${fmt(me)}</b></div>
+        <div class="pill"><span class="muted">${L('avg_day')}</span><b class="num">${fmt(me / days)}</b></div>
+      </div>
+      ${budgetHtml}
+    </div>
+    ${mi ? `<div class="card row between"><span>${L('month_inc')}</span><b class="num inc">+${fmt(mi)}</b></div>` : ''}
+    <h2>${L('recent')}</h2>
+    ${txListHtml(S.txs, 25)}`;
+}
+
+// ================= To'lov oynasi =================
+function payBlock() {
+  const s = S.settings;
+  const price = `${fmt(s.price)} ${L('cur')}`;
+  if (!s.card_number) return `<div class="card muted">${L('pw_no_card')}${s.support ? ` <a href="https://t.me/${esc(String(s.support).replace(/^@/, ''))}">@${esc(String(s.support).replace(/^@/, ''))}</a>` : ''}</div>`;
+  return `
+    <div class="price num">${price} <span class="muted" style="font-size:15px;font-weight:500">${L('per_month')}</span></div>
+    <div class="cardbox">
+      <div class="muted">${L('card')}</div>
+      <div class="row between" style="margin-top:4px"><span class="cardnum">${esc(s.card_number)}</span><button class="btn sm sec" style="background:var(--bg);flex:none" onclick="copyCard()">📋</button></div>
+      ${s.card_holder ? `<div class="muted" style="margin-top:6px">👤 ${esc(s.card_holder)}</div>` : ''}
+    </div>
+    <ol class="steps"><li>${L('pw_s1', { p: '<b>' + price + '</b>' })}</li><li>${L('pw_s2')}</li><li>${L('pw_s3')}</li></ol>
+    <button class="btn" onclick="payIntent()">${L('paid_btn')}</button>
+    ${s.support ? `<p class="muted" style="text-align:center">${L('support')}: <a href="https://t.me/${esc(String(s.support).replace(/^@/, ''))}">@${esc(String(s.support).replace(/^@/, ''))}</a></p>` : ''}`;
+}
+function viewPaywall() {
+  return `<div class="paywall"><div class="e">🔒</div><h1>${L('pw_title')}</h1><p class="muted">${L('pw_text')}</p>${payBlock()}</div>`;
+}
+function openPay() { openSheet(`<h3 style="margin:0 0 4px;text-align:center">${L('subscription')}</h3><div style="text-align:center">${payBlock()}</div>`); }
+async function copyCard() {
+  const v = String(S.settings.card_number).replace(/\s/g, '');
+  try { await navigator.clipboard.writeText(v); } catch { const i = document.createElement('input'); i.value = v; document.body.append(i); i.select(); document.execCommand('copy'); i.remove(); }
+  haptic('ok'); toast(L('copied'));
+}
+async function payIntent() {
+  try { await api('pay_intent'); haptic('ok'); toast(L('sent_bot')); setTimeout(() => tg?.close?.(), 700); } catch (e) { toast(e.message); }
+}
+
+// ================= Statistika =================
+function periodRange() {
+  const a = S.anchor, mon = L('mon');
+  switch (S.period) {
+    case 'day': return [a, a, dayLabel(a)];
+    case 'week': { const f = weekStart(a), t = addDays(f, 6); const fd = D(f), td = D(t); return [f, t, `${fd.getUTCDate()} ${mon[fd.getUTCMonth()]} – ${td.getUTCDate()} ${mon[td.getUTCMonth()]}`]; }
+    case 'month': return [a.slice(0, 8) + '01', lastOfMonth(a), `${L('months')[Number(a.slice(5, 7)) - 1]} ${a.slice(0, 4)}`];
+    case 'year': return [a.slice(0, 4) + '-01-01', a.slice(0, 4) + '-12-31', a.slice(0, 4)];
+    default: return ['0000-01-01', '9999-12-31', L('all_time')];
+  }
+}
+function shiftPeriod(dir) {
+  const a = S.anchor;
+  S.anchor = { day: () => addDays(a, dir), week: () => addDays(a, 7 * dir), month: () => addMonths(a, dir), year: () => `${Number(a.slice(0, 4)) + dir}-01-01` }[S.period]?.() || a;
+  if (S.anchor > S.today) S.anchor = S.today;
+  S.catFilter = null; haptic(); render();
+}
+function donut(parts, total) {
+  const R = 52, C = 2 * Math.PI * R;
+  let off = 0, segs = '';
+  if (!total) segs = `<circle r="${R}" cx="64" cy="64" fill="none" stroke="var(--line)" stroke-width="18"/>`;
+  for (const p of parts) {
+    const len = p.sum / total * C;
+    segs += `<circle r="${R}" cx="64" cy="64" fill="none" stroke="${p.cat.color}" stroke-width="18" stroke-dasharray="${Math.max(0, len - 1.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 64 64)"/>`;
+    off += len;
+  }
+  const big = total >= 1e6 ? (total / 1e6).toFixed(1).replace('.0', '') + ' ' + L('mln') : fmt(total);
+  return `<svg width="128" height="128" viewBox="0 0 128 128">${segs}
+    <text x="64" y="60" text-anchor="middle" font-size="11" fill="var(--hint)">${L('total')}</text>
+    <text x="64" y="78" text-anchor="middle" font-size="${big.length > 9 ? 12 : 15}" font-weight="700" fill="var(--text)">${big}</text></svg>`;
+}
+function barChart(buckets, color) {
+  const W = 340, H = 150, pad = 18, n = buckets.length;
+  const max = Math.max(1, ...buckets.map((b) => b.v));
+  const bw = (W - 8) / n;
+  let bars = '', labels = '';
+  const every = n > 16 ? 5 : n > 8 ? 2 : 1;
+  buckets.forEach((b, i) => {
+    const h = b.v ? Math.max(3, (b.v / max) * (H - pad - 22)) : 0;
+    const x = 4 + i * bw + bw * 0.18;
+    bars += `<rect x="${x.toFixed(1)}" y="${(H - pad - h).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${color}" opacity="${b.hl ? 1 : 0.75}"><title>${b.label}: ${fmt(b.v)}</title></rect>`;
+    if (i % every === 0 || i === n - 1) labels += `<text x="${(4 + i * bw + bw / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="9.5" fill="var(--hint)">${b.label}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}"><text x="4" y="11" font-size="9.5" fill="var(--hint)">max ${fmt(max)}</text><line x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}" stroke="var(--line)"/>${bars}${labels}</svg>`;
+}
+function viewStats() {
+  const [from, to, label] = periodRange();
+  const list = inRange(from, to);
+  const exp = sum(list, 'expense'), inc = sum(list, 'income');
+  const typed = list.filter((t) => t.type === S.statType);
+  const total = S.statType === 'expense' ? exp : inc;
+  const byCat = new Map();
+  for (const t of typed) byCat.set(t.category_id, (byCat.get(t.category_id) || 0) + Number(t.amount));
+  const parts = [...byCat.entries()].map(([id, s]) => ({ cat: catById(id), id, sum: s })).sort((a, b) => b.sum - a.sum);
+  const wd = L('wd'), mon = L('mon');
+
+  let buckets = [];
+  if (S.period === 'week' || S.period === 'month') {
+    for (let d = from; d <= to; d = addDays(d, 1)) buckets.push({ key: d, label: S.period === 'week' ? wd[(D(d).getUTCDay() + 6) % 7] : String(Number(d.slice(8))), v: 0, hl: d === S.today });
+    const idx = new Map(buckets.map((b, i) => [b.key, i]));
+    for (const t of typed) { const i = idx.get(t.date); if (i !== undefined) buckets[i].v += Number(t.amount); }
+  } else if (S.period === 'year') {
+    buckets = mon.map((m, i) => ({ key: i, label: m, v: 0 }));
+    for (const t of typed) buckets[Number(t.date.slice(5, 7)) - 1].v += Number(t.amount);
+  } else if (S.period === 'all' && typed.length) {
+    const months = new Map();
+    for (const t of typed) { const k = t.date.slice(0, 7); months.set(k, (months.get(k) || 0) + Number(t.amount)); }
+    buckets = [...months.entries()].sort().slice(-12).map(([k, v]) => ({ key: k, label: mon[Number(k.slice(5)) - 1], v }));
+  }
+
+  const ins = [];
+  if (typed.length && S.period !== 'day') {
+    const first = S.period === 'all' ? S.txs[S.txs.length - 1].date : from;
+    const end = to > S.today ? S.today : to;
+    const span = end < first ? 1 : Math.round((D(end) - D(first)) / 864e5) + 1;
+    if (S.statType === 'expense') ins.push(['📅', L('ins_avg', { n: fmt(exp / span) })]);
+    const mx = typed.reduce((a, t) => (Number(t.amount) > Number(a.amount) ? t : a));
+    ins.push(['🔝', L('ins_max', { n: fmt(mx.amount), c: esc(catById(mx.category_id).name), d: dayLabel(mx.date) })]);
+    if (buckets.length > 1 && S.period !== 'all') {
+      const top = buckets.reduce((a, b) => (b.v > a.v ? b : a));
+      if (top.v) ins.push(['📈', L('ins_top', { d: S.period === 'year' ? L('months')[top.key] : dayLabel(top.key), n: fmt(top.v) })]);
+    }
+    if (S.period === 'month' || S.period === 'week') {
+      const pf = S.period === 'month' ? addMonths(from, -1) : addDays(from, -7);
+      const pt = S.period === 'month' ? lastOfMonth(pf) : addDays(pf, 6);
+      const prev = sum(inRange(pf, pt), S.statType);
+      if (prev) { const ch = Math.round((total - prev) / prev * 100); ins.push([ch > 0 ? '⬆️' : '⬇️', L(S.period === 'month' ? 'ins_prev_m' : 'ins_prev_w', { p: (ch > 0 ? '+' : '') + ch + '%', n: fmt(prev) })]); }
+    }
+  }
+  const filtered = S.catFilter ? typed.filter((t) => t.category_id === S.catFilter) : list;
+  return `
+    <div class="seg" id="periodSeg">${['day','week','month','year','all'].map((v) => `<button data-v="${v}" class="${S.period === v ? 'on' : ''}">${L('p_' + v)}</button>`).join('')}</div>
+    <div class="nav-period ${S.period === 'all' ? 'hidden' : ''}"><button onclick="shiftPeriod(-1)">‹</button><b>${label}</b><button onclick="shiftPeriod(1)" ${to >= S.today ? 'disabled' : ''}>›</button></div>
+    <div class="totals" style="margin-top:${S.period === 'all' ? 12 : 4}px">
+      <div class="card"><span class="muted">${L('expense')}</span><b class="num exp">${fmt(exp)}</b></div>
+      <div class="card"><span class="muted">${L('income')}</span><b class="num inc">${fmt(inc)}</b></div>
+      <div class="card"><span class="muted">${L('balance')}</span><b class="num">${inc - exp >= 0 ? '+' : '−'}${fmt(Math.abs(inc - exp))}</b></div>
+    </div>
+    <div style="margin-top:12px" class="seg type" id="typeSeg"><button data-v="expense" class="${S.statType === 'expense' ? 'on' : ''}">${L('expenses')}</button><button data-v="income" class="${S.statType === 'income' ? 'on' : ''}">${L('incomes')}</button></div>
+    <div class="card" style="margin-top:12px"><div class="donut-wrap">${donut(parts, total)}
+      <div class="legend">${parts.slice(0, 6).map((p) => `<div><i style="background:${p.cat.color}"></i><span>${esc(p.cat.name)}</span><b class="num">${Math.round(p.sum / total * 100)}%</b></div>`).join('') || `<span class="muted">${L('no_data')}</span>`}</div>
+    </div></div>
+    ${buckets.length > 1 ? `<div class="card chart"><div class="muted" style="margin-bottom:6px">${L('dynamics')}</div>${barChart(buckets, S.statType === 'expense' ? 'var(--red)' : 'var(--green)')}</div>` : ''}
+    ${ins.length ? `<div class="card">${ins.map(([e, t]) => `<div class="insight"><span>${e}</span><span>${t}</span></div>`).join('')}</div>` : ''}
+    ${parts.length ? `<h2>${L('categories')}</h2><div class="card" style="padding:6px 16px">${parts.map((p) => `
+      <button class="catrow" onclick="filterCat(${p.id})" style="--c:${p.cat.color}${S.catFilter && S.catFilter !== p.id ? ';opacity:.45' : ''}">
+        <div class="ico" style="background:${p.cat.color}22">${p.cat.emoji}</div>
+        <div class="mid"><div class="row between"><b>${esc(p.cat.name)}</b><b class="num">${fmt(p.sum)}</b></div>
+        <div class="bar"><i style="width:${(p.sum / parts[0].sum * 100).toFixed(1)}%"></i></div>
+        <div class="muted">${Math.round(p.sum / total * 100)}% · ${L('pcs', { n: typed.filter((t) => t.category_id === p.id).length })}</div></div>
+      </button>`).join('')}</div>` : ''}
+    <h2>${S.catFilter ? esc(catById(S.catFilter).name) + ` <a href="#" onclick="filterCat(null);return false" style="color:var(--accent);text-transform:none">${L('show_all')}</a>` : L('records')}</h2>
+    ${txListHtml(filtered)}`;
+}
+function bindStats() {
+  $('#periodSeg').onclick = (e) => { const v = e.target.dataset.v; if (v) { S.period = v; S.anchor = S.today; S.catFilter = null; haptic(); render(); } };
+  $('#typeSeg').onclick = (e) => { const v = e.target.dataset.v; if (v) { S.statType = v; S.catFilter = null; haptic(); render(); } };
+}
+function filterCat(id) { S.catFilter = S.catFilter === id ? null : id; haptic(); render(); }
+
+// ================= Kategoriyalar =================
+function viewCats() {
+  const list = S.cats.filter((c) => c.type === S.catTab);
+  return `
+    <div class="seg type" onclick="if(event.target.dataset.v){S.catTab=event.target.dataset.v;render()}"><button data-v="expense" class="${S.catTab === 'expense' ? 'on' : ''}">${L('expense')}</button><button data-v="income" class="${S.catTab === 'income' ? 'on' : ''}">${L('income')}</button></div>
+    <h2>${L('n_cats', { n: list.length })}</h2>
+    <div class="card" style="padding:4px 16px">${list.map((c) => `
+      <div class="tx" onclick="openCat(${c.id})"><div class="ico" style="background:${c.color}22">${c.emoji}</div>
+      <div class="mid"><div>${esc(c.name)}</div><div class="muted">${L('n_records', { n: S.txs.filter((t) => t.category_id === c.id).length })}</div></div><span class="muted">›</span></div>`).join('')}</div>
+    <button class="btn" onclick="openCat()">${L('new_cat')}</button>`;
+}
+function openCat(id) {
+  const c = id ? S.cats.find((x) => x.id === id) : { name: '', emoji: '📌', color: COLORS[0], type: S.catTab };
+  const st = { emoji: c.emoji, color: c.color };
+  openSheet(`
+    <h3 style="margin:0 0 12px;text-align:center">${id ? L('edit_cat') : L('add_cat')}</h3>
+    <div class="row" style="justify-content:center;margin-bottom:12px"><div class="ico" id="cPrev" style="width:64px;height:64px;font-size:34px;border-radius:18px;background:${c.color}22">${c.emoji}</div></div>
+    <div class="field"><input id="cName" placeholder="${L('cat_ph')}" maxlength="40" value="${esc(c.name)}"></div>
+    <div class="muted" style="margin:10px 4px 0">${L('icon')}</div>
+    <div class="emojis" id="cEm">${EMOJIS.map((e) => `<button data-e="${e}" class="${e === c.emoji ? 'on' : ''}">${e}</button>`).join('')}</div>
+    <div class="muted" style="margin:0 4px 6px">${L('color')}</div>
+    <div class="colors" id="cCol">${COLORS.map((col) => `<button data-c="${col}" class="${col === c.color ? 'on' : ''}" style="background:${col}"></button>`).join('')}</div>
+    <button class="btn" id="cSave">${L('save')}</button>
+    ${id ? `<button class="btn ghost" id="cDel">${L('del')}</button>` : ''}`);
+  const prev = () => { const p = $('#cPrev'); p.textContent = st.emoji; p.style.background = st.color + '22'; };
+  $('#cEm').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st.emoji = b.dataset.e; $('#cEm .on')?.classList.remove('on'); b.classList.add('on'); prev(); haptic(); };
+  $('#cCol').onclick = (e) => { const v = e.target.dataset.c; if (!v) return; st.color = v; $('#cCol .on')?.classList.remove('on'); e.target.classList.add('on'); prev(); haptic(); };
+  $('#cSave').onclick = async () => {
+    const name = $('#cName').value.trim();
+    if (!name) return toast(L('need_name'));
+    try {
+      const j = await api('cat_save', { category: { id: id || null, name, emoji: st.emoji, color: st.color, type: c.type } });
+      if (id) S.allCats = S.allCats.map((x) => (x.id === id ? j.category : x)); else S.allCats.push(j.category);
+      S.cats = S.allCats.filter((x) => !x.archived);
+      closeSheet(); render(); haptic('ok'); toast(L('saved'));
+    } catch (e) { toast(e.message); }
+  };
+  if (id) $('#cDel').onclick = () => confirmBox(L('del_cat', { n: c.name }), async () => {
+    const j = await api('cat_delete', { id }); S.allCats = j.categories; S.cats = S.allCats.filter((x) => !x.archived); closeSheet(); render(); toast(L('deleted'));
+  });
+}
+
+// ================= Sozlamalar =================
+function viewSettings() {
+  const u = S.user;
+  return `
+    ${subLine()}
+    <h2>${L('budget')}</h2>
+    <div class="card"><div class="set"><div><div>${L('m_budget')}</div><div class="muted">${L('no_budget')}</div></div>
+      <input id="sBudget" inputmode="numeric" value="${Number(u.monthly_budget) ? fmt(u.monthly_budget) : ''}" placeholder="0" oninput="fmtInput(this)" onchange="saveSettings()"></div></div>
+    <h2>${L('bot_reports')}</h2>
+    <div class="card">
+      <div class="set"><div><div>${L('daily')}</div><div class="muted">${L('daily_sub')}</div></div><button class="switch ${u.daily_report ? 'on' : ''}" id="sDaily" onclick="this.classList.toggle('on');saveSettings()"></button></div>
+      <div class="set"><div>${L('send_time')}</div><select id="sHour" onchange="saveSettings()">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === u.report_hour ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></div>
+      <div class="set"><div>${L('language')}</div><select id="sLang" onchange="saveSettings()">${[['uz', "🇺🇿 O'zbekcha"], ['ru', '🇷🇺 Русский'], ['en', '🇬🇧 English']].map(([v, l]) => `<option value="${v}" ${v === LANG ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    </div>
+    <h2>${L('get_now')}</h2>
+    <div class="card" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      ${['today', 'week', 'month'].map((k) => `<button class="btn sec" style="margin:0;background:var(--bg)" onclick="sendReport('${k}')">${L('r_' + k)}</button>`).join('')}
+    </div>
+    <button class="btn sec" onclick="exportCsv()">${L('export')}</button>
+    <p class="muted" style="text-align:center;margin-top:20px">${L('quick_hint')}</p>
+    ${S.isAdmin ? '' : ''}`;
+}
+async function saveSettings() {
+  try {
+    const lang = $('#sLang').value;
+    const j = await api('settings_save', { settings: { monthly_budget: parseNum($('#sBudget').value), daily_report: $('#sDaily').classList.contains('on'), report_hour: Number($('#sHour').value), lang } });
+    S.user = { ...S.user, ...j.user };
+    if (lang !== LANG) { LANG = lang; render(); }
+    haptic('ok'); toast(L('saved'));
+  } catch (e) { toast(e.message); }
+}
+async function sendReport(kind) { try { await api('report_send', { kind }); haptic('ok'); toast(L('sent_bot')); } catch (e) { toast(e.message); } }
+async function exportCsv() { try { await api('export_send'); haptic('ok'); toast(L('sent_bot')); } catch (e) { toast(e.message); } }
+
+// ================= Yozuv qo'shish / tahrirlash =================
+function openTx(id) {
+  const t = id ? S.txs.find((x) => x.id === id) : null;
+  const st = { type: t?.type || 'expense', cat: t?.category_id || null };
+  const draw = () => {
+    const cats = S.cats.filter((c) => c.type === st.type);
+    if (!cats.some((c) => c.id === st.cat)) st.cat = null;
+    $('#txCats').innerHTML = cats.map((c) => `<button data-id="${c.id}" class="${c.id === st.cat ? 'on' : ''}"><span class="em">${c.emoji}</span>${esc(c.name)}</button>`).join('');
+    document.querySelectorAll('#txType button').forEach((b) => b.classList.toggle('on', b.dataset.v === st.type));
+    $('#txAmt').style.color = st.type === 'expense' ? 'var(--red)' : 'var(--green)';
+  };
+  openSheet(`
+    <div class="seg type" id="txType"><button data-v="expense">${L('expense')}</button><button data-v="income">${L('income')}</button></div>
+    <input class="amount num" id="txAmt" inputmode="numeric" placeholder="0" value="${t ? fmt(t.amount) : ''}" autocomplete="off">
+    <div class="amount-cur">${L('cur')}</div>
+    <div class="quick" id="txQuick">${[5000, 10000, 20000, 50000, 100000].map((n) => `<button data-n="${n}">+${n / 1000}k</button>`).join('')}</div>
+    <div class="cats" id="txCats"></div>
+    <div class="field">📝<input id="txNote" placeholder="${L('note_ph')}" maxlength="200" value="${esc(t?.note || '')}"></div>
+    <div class="field">📅<input id="txDate" type="date" value="${t?.date || S.today}" max="${S.today}"></div>
+    <button class="btn" id="txSave">${t ? L('save') : L('add')}</button>
+    ${t ? `<button class="btn ghost" id="txDel">${L('del')}</button>` : ''}`);
+  draw();
+  const amt = $('#txAmt');
+  amt.oninput = () => fmtInput(amt);
+  if (!t) setTimeout(() => amt.focus(), 300);
+  $('#txType').onclick = (e) => { if (e.target.dataset.v) { st.type = e.target.dataset.v; haptic(); draw(); } };
+  $('#txQuick').onclick = (e) => { const n = Number(e.target.dataset.n); if (n) { amt.value = fmt(parseNum(amt.value) + n); haptic(); } };
+  $('#txCats').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st.cat = Number(b.dataset.id); haptic(); draw(); };
+  $('#txSave').onclick = async () => {
+    const amount = parseNum(amt.value);
+    if (!amount) { haptic('heavy'); return toast(L('need_amount')); }
+    if (!st.cat) { haptic('heavy'); return toast(L('need_cat')); }
+    const btn = $('#txSave'); btn.disabled = true;
+    try {
+      const j = await api('tx_save', { tx: { id: t?.id ?? null, type: st.type, amount, category_id: st.cat, note: $('#txNote').value, date: $('#txDate').value || S.today } });
+      if (t) S.txs = S.txs.map((x) => (x.id === t.id ? j.transaction : x)); else S.txs.unshift(j.transaction);
+      S.txs.sort((a, b) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1));
+      closeSheet(); render(); haptic('ok'); toast(t ? L('saved') : L('added'));
+    } catch (e) { toast(e.message); btn.disabled = false; }
+  };
+  if (t) $('#txDel').onclick = () => confirmBox(L('del_tx'), async () => {
+    await api('tx_delete', { id: t.id }); S.txs = S.txs.filter((x) => x.id !== t.id); closeSheet(); render(); toast(L('deleted'));
+  });
+}
+
+// ================= Admin panel (faqat ADMIN_IDS uchun) =================
+const SUBK = { paid: ['b-paid', "To'lagan"], trial: ['b-trial', 'Sinovda'], expired: ['b-expired', 'Tugagan'] };
+function viewAdmin() {
+  const A = S.adm;
+  const tabs = [['dash', '📈', 'Asosiy'], ['pays', '🧾', "To'lov"], ['users', '👥', 'Mijozlar'], ['conf', '⚙️', 'Sozlama'], ['msg', '📣', 'Xabar']];
+  return `
+    <div class="seg adm" id="admSeg">${tabs.map(([k, e, l]) => `<button data-v="${k}" class="${A.sub === k ? 'on' : ''}"><span style="pointer-events:none">${e}</span><small style="pointer-events:none">${l}</small></button>`).join('')}</div>
+    <div id="admBody" style="margin-top:12px"><div class="loading" style="padding:40px 0">…</div></div>
+    <p class="muted" style="text-align:center;margin-top:18px"><a href="#" onclick="S.tab='settings';render();return false">👤 Shaxsiy sozlamalarim</a></p>`;
+}
+async function afterAdmin() {
+  $('#admSeg').onclick = (e) => { const v = e.target.dataset.v; if (v) { S.adm.sub = v; haptic(); render(); } };
+  const body = $('#admBody');
+  try {
+    if (S.adm.sub === 'dash') body.innerHTML = admDash((await api('admin_stats')).stats);
+    if (S.adm.sub === 'pays') body.innerHTML = admPays((await api('admin_payments', { status: S.adm.payStatus || 'pending' })).payments);
+    if (S.adm.sub === 'users') body.innerHTML = admUsers((await api('admin_users', { filter: S.adm.filter, search: S.adm.search })).users);
+    if (S.adm.sub === 'conf') body.innerHTML = admConf((await api('admin_stats')).settings);
+    if (S.adm.sub === 'msg') body.innerHTML = admMsg();
+  } catch (e) { body.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
+}
+function admDash(s) {
+  const months = s.by_month.map((m) => ({ key: m.m, label: L('mon')[Number(m.m.slice(5)) - 1], v: Number(m.sum) }));
+  return `
+    <div class="kpis">
+      <div class="card"><span class="muted">💵 Shu oy tushum</span><b class="num">${fmt(s.revenue_month)}</b></div>
+      <div class="card"><span class="muted">💰 Jami tushum</span><b class="num">${fmt(s.revenue_total)}</b></div>
+      <div class="card"><span class="muted">👥 Foydalanuvchilar</span><b>${s.users} <span class="muted" style="font-size:12px">+${s.new_7d} / 7 kun</span></b></div>
+      <div class="card"><span class="muted">✍️ Faol (7 kun)</span><b>${s.active_7d}</b></div>
+      <div class="card"><span class="muted">✅ To'lagan</span><b class="inc">${s.paid}</b></div>
+      <div class="card"><span class="muted">🎁 Sinovda</span><b>${s.trial}</b></div>
+      <div class="card"><span class="muted">⛔️ Tugagan</span><b class="exp">${s.expired}</b></div>
+      <div class="card" onclick="S.adm.sub='pays';render()" style="cursor:pointer"><span class="muted">🧾 Kutilmoqda</span><b style="color:${s.pending ? 'var(--amber)' : 'inherit'}">${s.pending} ›</b></div>
+    </div>
+    ${months.length > 1 ? `<div class="card chart" style="margin-top:12px"><div class="muted" style="margin-bottom:6px">Oylik tushum</div>${barChart(months, 'var(--green)')}</div>` : ''}
+    <p class="muted" style="margin:12px 4px">Konversiya: ${s.users ? Math.round(s.paid / s.users * 100) : 0}% foydalanuvchi to'lagan.</p>`;
+}
+function admPays(list) {
+  const st = S.adm.payStatus || 'pending';
+  return `
+    <div class="seg" style="margin-bottom:12px" onclick="if(event.target.dataset.v){S.adm.payStatus=event.target.dataset.v;render()}">
+      ${[['pending', 'Kutilmoqda'], ['approved', 'Tasdiqlangan'], ['rejected', 'Rad etilgan']].map(([v, l]) => `<button data-v="${v}" class="${st === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+    ${!list.length ? '<div class="card empty"><div class="e">🧾</div>Hech narsa yo\'q</div>' : `<div class="card" style="padding:4px 16px">${list.map((p) => `
+      <div class="urow"><div class="row between"><b>#${p.id} · ${esc(p.first_name || '—')}${p.username ? ` <span class="muted">@${esc(p.username)}</span>` : ''}</b><span class="muted">${dmy(p.created_at)}</span></div>
+      ${p.status === 'pending'
+        ? `<div class="muted">Chek rasmi botda — adminlarga yuborilgan xabarda.</div><div class="btns">
+            ${[1, 3, 12].map((m) => `<button class="btn sm" onclick="admDecide(${p.id},${m})">✅ ${m} oy</button>`).join('')}
+            <button class="btn sm ghost" onclick="admDecide(${p.id},0)">❌ Rad</button></div>`
+        : `<div class="muted">${p.status === 'approved' ? `✅ ${p.months} oy · ${fmt(p.amount)} so'm` : '❌ Rad etilgan'} · ${dmy(p.decided_at)}</div>`}
+      </div>`).join('')}</div>`}`;
+}
+async function admDecide(id, months) {
+  confirmBox(months ? `To'lov #${id}: ${months} oyga tasdiqlansinmi?` : `To'lov #${id} rad etilsinmi?`, async () => {
+    const r = await api('admin_pay_decide', { id, months });
+    toast(r.already ? "Allaqachon ko'rib chiqilgan" : months ? 'Tasdiqlandi ✅' : 'Rad etildi'); render();
+  });
+}
+function admUsers(list) {
+  const A = S.adm;
+  return `
+    <div class="field">🔎<input id="uSearch" placeholder="Ism, @username yoki ID" value="${esc(A.search)}" onkeydown="if(event.key==='Enter'){S.adm.search=this.value.trim();render()}"></div>
+    <div class="seg" style="margin-bottom:12px" onclick="if(event.target.dataset.v){S.adm.filter=event.target.dataset.v;render()}">
+      ${[['all', 'Hammasi'], ['paid', "To'lagan"], ['trial', 'Sinovda'], ['expired', 'Tugagan']].map(([v, l]) => `<button data-v="${v}" class="${A.filter === v ? 'on' : ''}" style="font-size:12.5px">${l}</button>`).join('')}</div>
+    ${!list.length ? '<div class="card empty">Topilmadi</div>' : `<div class="card" style="padding:4px 16px">${list.map((u) => `
+      <div class="urow"><div class="row between"><b>${esc(u.first_name || '—')} ${u.username ? `<span class="muted">@${esc(u.username)}</span>` : ''}</b><span class="badge ${SUBK[u.sub.kind][0]}">${SUBK[u.sub.kind][1]}</span></div>
+      <div class="muted">ID ${u.tg_id} · ${u.lang.toUpperCase()} · ${u.tx_count} yozuv · ${u.sub.until ? 'gacha: ' + dmy(u.sub.until) : ''}${u.bot_blocked ? ' · 🚫 botni bloklagan' : ''}</div>
+      <div class="btns"><button class="btn sm sec" style="background:var(--bg)" onclick="admGrant(${u.tg_id},30)">+30 kun</button><button class="btn sm sec" style="background:var(--bg)" onclick="admGrant(${u.tg_id},7)">+7 kun</button><button class="btn sm sec" style="background:var(--bg)" onclick="admGrantAsk(${u.tg_id})">Boshqa…</button></div>
+      </div>`).join('')}</div>`}`;
+}
+function admGrant(id, days) {
+  confirmBox(`${id} ga ${days > 0 ? '+' : ''}${days} kun berilsinmi?`, async () => { await api('admin_grant', { tg_id: id, days }); toast('Bajarildi ✅'); render(); });
+}
+function admGrantAsk(id) {
+  const v = prompt('Necha kun? (manfiy son — muddatni qisqartiradi)', '30');
+  const n = Math.round(Number(v));
+  if (n) admGrant(id, n);
+}
+function admConf(s) {
+  return `
+    <div class="card">
+      <div class="set"><div>Oylik narx, so'm</div><input id="aPrice" inputmode="numeric" value="${fmt(s.price)}" oninput="fmtInput(this)"></div>
+      <div class="set"><div>Bepul sinov, kun</div><input id="aTrial" inputmode="numeric" value="${s.trial_days}"></div>
+      <div class="set"><div>Karta raqami</div><input id="aCard" inputmode="numeric" value="${esc(s.card_number)}" placeholder="8600 0000 0000 0000" style="width:190px"></div>
+      <div class="set"><div>Karta egasi</div><input id="aHolder" value="${esc(s.card_holder)}" placeholder="ISM FAMILIYA" style="width:190px"></div>
+      <div class="set"><div>Yordam (username)</div><input id="aSupport" value="${esc(s.support)}" placeholder="@username" style="width:190px"></div>
+    </div>
+    <button class="btn" onclick="admSaveConf()">Saqlash</button>
+    <p class="muted" style="margin:12px 4px">Narx o'zgarsa, keyingi to'lovlardan boshlab amal qiladi. Sinov muddati faqat yangi foydalanuvchilarga ta'sir qiladi.</p>`;
+}
+async function admSaveConf() {
+  try {
+    const j = await api('admin_settings_save', { settings: { price: parseNum($('#aPrice').value), trial_days: parseNum($('#aTrial').value), card_number: $('#aCard').value, card_holder: $('#aHolder').value, support: $('#aSupport').value.replace(/^@/, '') } });
+    S.settings = { ...S.settings, ...j.settings }; haptic('ok'); toast('Saqlandi ✅');
+  } catch (e) { toast(e.message); }
+}
+function admMsg() {
+  return `
+    <div class="card">
+      <div class="muted" style="margin-bottom:6px">Xabar matni (HTML: &lt;b&gt;qalin&lt;/b&gt;, &lt;i&gt;kursiv&lt;/i&gt;)</div>
+      <div class="field" style="background:var(--bg)"><textarea id="mText" rows="6" placeholder="Masalan: Yangi imkoniyat qo'shildi! 🎉"></textarea></div>
+      <div class="set"><div>Kimga</div><select id="mFilter"><option value="all">Hammaga</option><option value="paid">To'laganlarga</option><option value="trial">Sinovdagilarga</option><option value="expired">Obunasi tugaganlarga</option></select></div>
+    </div>
+    <div class="row"><button class="btn sec" onclick="admSend(true)">Sinov — o'zimga</button><button class="btn" onclick="admSend(false)">Yuborish</button></div>
+    <p class="muted" style="margin:12px 4px">Haftasiga 1–2 tadan oshirmang — ko'p xabar yuborilsa, foydalanuvchilar botni bloklaydi.</p>`;
+}
+async function admSend(test) {
+  const text = $('#mText').value.trim();
+  if (!text) return toast('Matn kiriting');
+  const go = async () => { const r = await api('admin_broadcast', { text, filter: $('#mFilter').value, test }); toast(`Yuborildi: ${r.sent}${r.failed ? `, xato: ${r.failed}` : ''}`); };
+  test ? go().catch((e) => toast(e.message)) : confirmBox('Xabar yuborilsinmi?', go);
+}
+
+// ================= Sheet / tasdiqlash =================
+function openSheet(html) {
+  $('#sheet').innerHTML = '<div class="grab"></div>' + html;
+  $('#sheet').classList.add('on'); $('#backdrop').classList.add('on');
+  try { tg.BackButton.show(); } catch {}
+}
+function closeSheet() {
+  $('#sheet').classList.remove('on'); $('#backdrop').classList.remove('on');
+  document.activeElement?.blur?.();
+  try { tg.BackButton.hide(); } catch {}
+}
+function confirmBox(msg, fn) {
+  const run = async () => { try { await fn(); haptic('ok'); } catch (e) { toast(e.message); } };
+  if (tg?.showConfirm && tg.platform && tg.platform !== 'unknown') tg.showConfirm(msg, (ok) => ok && run());
+  else if (confirm(msg)) run();
+}
+$('#backdrop').onclick = closeSheet;
+try { tg.BackButton.onClick(closeSheet); } catch {}
+$('#nav').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tab === 'add') { haptic('medium'); return openTx(); }
+  S.tab = b.dataset.tab; S.catFilter = null; haptic(); render(); window.scrollTo(0, 0);
+};
+
+// ================= DEMO rejimi (config.js bo'sh bo'lsa) =================
+let DB = null;
+function demoApi(action, b) {
+  if (!DB) {
+    const today = new Date().toISOString().slice(0, 10);
+    const names = { uz: ['Oziq-ovqat','Transport','Uy-joy','Kommunal','Aloqa va internet','Kiyim',"Sog'liq","Ko'ngilochar"], ru: ['Продукты','Транспорт','Жильё','Коммуналка','Связь','Одежда','Здоровье','Развлечения'], en: ['Food','Transport','Housing','Utilities','Phone','Clothes','Health','Fun'] }[LANG];
+    const em = ['🍔','🚕','🏠','💡','📱','👕','💊','🎉'];
+    const cats = names.map((n, i) => ({ id: i + 1, type: 'expense', name: n, emoji: em[i], color: COLORS[i], archived: false, sort: i }));
+    cats.push({ id: 20, type: 'income', name: { uz: 'Ish haqi', ru: 'Зарплата', en: 'Salary' }[LANG], emoji: '💼', color: '#10B981', archived: false, sort: 20 });
+    const txs = []; let id = 1;
+    for (let d = 0; d < 40; d++) for (let k = 0; k < 1 + (d * 7 % 3); k++) txs.push({ id: id++, type: 'expense', amount: (5 + (d * 37 + k * 53) % 110) * 1000, category_id: 1 + (d + k * 3) % 8, note: '', date: addDays(today, -d) });
+    txs.push({ id: id++, type: 'income', amount: 6500000, category_id: 20, note: '', date: addDays(today, -3) });
+    DB = { today, cats, txs, id, user: { tg_id: 1, first_name: 'Demo', lang: LANG, monthly_budget: 4000000, daily_report: true, report_hour: 21, today, sub: { active: QS.get('demo') !== 'expired', kind: QS.get('demo') === 'expired' ? 'expired' : 'trial', days_left: 5, until: addDays(today, 5) } },
+      settings: { price: 20000, card_number: '8600 1234 5678 9012', card_holder: 'ALI VALIYEV', support: 'myadmin', trial_days: 7 } };
+    document.body.insertAdjacentHTML('beforeend', `<div class="demo-flag">${L('demo')}</div>`);
+  }
+  const ok = (x) => Promise.resolve(JSON.parse(JSON.stringify(x)));
+  switch (action) {
+    case 'bootstrap': return ok({ user: DB.user, settings: DB.settings, categories: DB.cats, transactions: DB.user.sub.active ? DB.txs.slice().sort((a, b) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1)) : [], is_admin: QS.get('demo') === 'admin' });
+    case 'tx_save': { const t = { ...b.tx, id: b.tx.id || DB.id++, note: b.tx.note || '' }; DB.txs = DB.txs.filter((x) => x.id !== t.id); DB.txs.push(t); return ok({ transaction: t }); }
+    case 'tx_delete': DB.txs = DB.txs.filter((x) => x.id !== b.id); return ok({ ok: true });
+    case 'cat_save': { const c = { archived: false, sort: 100, ...b.category, id: b.category.id || DB.id++ }; DB.cats = DB.cats.filter((x) => x.id !== c.id).concat(c); return ok({ category: c }); }
+    case 'cat_delete': DB.cats = DB.cats.filter((x) => x.id !== b.id); return ok({ categories: DB.cats });
+    case 'settings_save': Object.assign(DB.user, b.settings); return ok({ user: DB.user });
+    case 'admin_stats': return ok({ stats: { users: 148, new_7d: 23, paid: 41, trial: 37, expired: 70, active_7d: 66, pending: 2, revenue_month: 620000, revenue_total: 2140000, by_month: [{ m: addMonths(DB.today, -3).slice(0, 7), sum: 260000 }, { m: addMonths(DB.today, -2).slice(0, 7), sum: 480000 }, { m: addMonths(DB.today, -1).slice(0, 7), sum: 780000 }, { m: DB.today.slice(0, 7), sum: 620000 }] }, settings: DB.settings });
+    case 'admin_payments': return ok({ payments: [{ id: 57, first_name: 'Aziz', username: 'aziz_t', status: 'pending', created_at: DB.today }, { id: 56, first_name: 'Malika', status: 'pending', created_at: DB.today }] });
+    case 'admin_users': return ok({ users: [{ tg_id: 5012345, first_name: 'Aziz', username: 'aziz_t', lang: 'uz', tx_count: 214, sub: { kind: 'paid', until: addDays(DB.today, 21) } }, { tg_id: 6123456, first_name: 'Malika', lang: 'ru', tx_count: 35, sub: { kind: 'trial', until: addDays(DB.today, 4) } }, { tg_id: 7234567, first_name: 'Sardor', lang: 'uz', tx_count: 3, bot_blocked: true, sub: { kind: 'expired', until: addDays(DB.today, -9) } }] });
+    default: return ok({ ok: true, sent: 1, failed: 0, settings: DB.settings, already: false });
+  }
+}
+
+load();
+</script>
+</body>
+</html>
