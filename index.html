@@ -510,7 +510,7 @@ async function api(action, body = {}) {
   });
   const j = await r.json().catch(() => ({}));
   if (r.status === 402) { S.user = j.user; render(); throw new Error(ERR[LANG].subscription); }
-  if (!r.ok) throw new Error(ERR[LANG][j.error] || L('err'));
+  if (!r.ok) throw new Error(ERR[LANG][j.error] || `${L('err')} (${j.error || r.status}${j.detail ? ': ' + j.detail : ''})`);
   return j;
 }
 

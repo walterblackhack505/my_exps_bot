@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
           data.transactions = [];
         }
         const s = data.settings;
-        return json({ ...data, is_admin: admin, ref: await refInfo(uid), settings: { price: s.price, card_number: s.card_number, card_holder: s.card_holder, support: s.support, trial_days: s.trial_days, ref_need: s.ref_need, ref_days: s.ref_days, ref_trial_days: s.ref_trial_days } });
+        return json({ ...data, is_admin: admin, ref: await refInfo(uid).catch((e) => { console.error('refInfo', e); return null; }), settings: { price: s.price, card_number: s.card_number, card_holder: s.card_holder, support: s.support, trial_days: s.trial_days, ref_need: s.ref_need, ref_days: s.ref_days, ref_trial_days: s.ref_trial_days } });
       }
       case "tx_save":
         return json({ transaction: await rpc("fx_tx_save", { p_tg_id: uid, p: b.tx ?? {} }) });
@@ -150,7 +150,8 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (e instanceof DbError) {
       const key = Object.keys(MSG).find((k) => e.message.includes(k));
-      return json({ error: key ?? "db" }, key ? 400 : 500);
+      console.error(action, e.message);
+      return json({ error: key ?? "db", detail: key ? undefined : e.message.slice(0, 160) }, key ? 400 : 500);
     }
     console.error(action, e);
     return json({ error: "server" }, 500);
