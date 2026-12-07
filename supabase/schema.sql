@@ -32,7 +32,7 @@ create table if not exists categories (
   type      text not null check (type in ('expense','income')),
   name      text not null,
   emoji     text not null default '📌',
-  color     text not null default '#64748B',
+  color     text not null default '#7A90A8',
   archived  boolean not null default false,
   sort      int not null default 100
 );
@@ -141,9 +141,9 @@ begin
     returning * into u;
 
     cats := case l
-      when 'ru' then '[["expense","Продукты","🍔","#F59E0B"],["expense","Транспорт","🚕","#3B82F6"],["expense","Жильё","🏠","#8B5CF6"],["expense","Коммуналка","💡","#14B8A6"],["expense","Связь и интернет","📱","#06B6D4"],["expense","Одежда","👕","#EC4899"],["expense","Здоровье","💊","#EF4444"],["expense","Развлечения","🎉","#A855F7"],["expense","Образование","🎓","#6366F1"],["expense","Хозтовары","🛒","#84CC16"],["expense","Подарки","🎁","#F97316"],["expense","Другое","📦","#64748B"],["income","Зарплата","💼","#10B981"],["income","Бизнес","💰","#22C55E"],["income","Подарок","🎁","#F97316"],["income","Другое","📦","#64748B"]]'
-      when 'en' then '[["expense","Food","🍔","#F59E0B"],["expense","Transport","🚕","#3B82F6"],["expense","Housing","🏠","#8B5CF6"],["expense","Utilities","💡","#14B8A6"],["expense","Phone & internet","📱","#06B6D4"],["expense","Clothes","👕","#EC4899"],["expense","Health","💊","#EF4444"],["expense","Entertainment","🎉","#A855F7"],["expense","Education","🎓","#6366F1"],["expense","Household","🛒","#84CC16"],["expense","Gifts","🎁","#F97316"],["expense","Other","📦","#64748B"],["income","Salary","💼","#10B981"],["income","Business","💰","#22C55E"],["income","Gift","🎁","#F97316"],["income","Other","📦","#64748B"]]'
-      else '[["expense","Oziq-ovqat","🍔","#F59E0B"],["expense","Transport","🚕","#3B82F6"],["expense","Uy-joy","🏠","#8B5CF6"],["expense","Kommunal","💡","#14B8A6"],["expense","Aloqa va internet","📱","#06B6D4"],["expense","Kiyim","👕","#EC4899"],["expense","Sog''liq","💊","#EF4444"],["expense","Ko''ngilochar","🎉","#A855F7"],["expense","Ta''lim","🎓","#6366F1"],["expense","Xo''jalik","🛒","#84CC16"],["expense","Sovg''alar","🎁","#F97316"],["expense","Boshqa","📦","#64748B"],["income","Ish haqi","💼","#10B981"],["income","Biznes","💰","#22C55E"],["income","Sovg''a","🎁","#F97316"],["income","Boshqa","📦","#64748B"]]'
+      when 'ru' then '[["expense","Продукты","🍔","#FFC23D"],["expense","Транспорт","🚕","#2F7BFF"],["expense","Жильё","🏠","#7B61FF"],["expense","Коммуналка","💡","#00D1B2"],["expense","Связь и интернет","📱","#00E5FF"],["expense","Одежда","👕","#38BDF8"],["expense","Здоровье","💊","#FF4D4D"],["expense","Развлечения","🎉","#5B6CFF"],["expense","Образование","🎓","#4F8BFF"],["expense","Хозтовары","🛒","#B6FF3B"],["expense","Подарки","🎁","#FF8A1F"],["expense","Другое","📦","#7A90A8"],["income","Зарплата","💼","#2BFFB8"],["income","Бизнес","💰","#00FF9C"],["income","Подарок","🎁","#FF8A1F"],["income","Другое","📦","#7A90A8"]]'
+      when 'en' then '[["expense","Food","🍔","#FFC23D"],["expense","Transport","🚕","#2F7BFF"],["expense","Housing","🏠","#7B61FF"],["expense","Utilities","💡","#00D1B2"],["expense","Phone & internet","📱","#00E5FF"],["expense","Clothes","👕","#38BDF8"],["expense","Health","💊","#FF4D4D"],["expense","Entertainment","🎉","#5B6CFF"],["expense","Education","🎓","#4F8BFF"],["expense","Household","🛒","#B6FF3B"],["expense","Gifts","🎁","#FF8A1F"],["expense","Other","📦","#7A90A8"],["income","Salary","💼","#2BFFB8"],["income","Business","💰","#00FF9C"],["income","Gift","🎁","#FF8A1F"],["income","Other","📦","#7A90A8"]]'
+      else '[["expense","Oziq-ovqat","🍔","#FFC23D"],["expense","Transport","🚕","#2F7BFF"],["expense","Uy-joy","🏠","#7B61FF"],["expense","Kommunal","💡","#00D1B2"],["expense","Aloqa va internet","📱","#00E5FF"],["expense","Kiyim","👕","#38BDF8"],["expense","Sog''liq","💊","#FF4D4D"],["expense","Ko''ngilochar","🎉","#5B6CFF"],["expense","Ta''lim","🎓","#4F8BFF"],["expense","Xo''jalik","🛒","#B6FF3B"],["expense","Sovg''alar","🎁","#FF8A1F"],["expense","Boshqa","📦","#7A90A8"],["income","Ish haqi","💼","#2BFFB8"],["income","Biznes","💰","#00FF9C"],["income","Sovg''a","🎁","#FF8A1F"],["income","Boshqa","📦","#7A90A8"]]'
     end::jsonb;
     for c in select * from jsonb_array_elements(cats) loop
       insert into categories(tg_id, type, name, emoji, color, sort) values (p_tg_id, c->>0, c->>1, c->>2, c->>3, i);
@@ -261,7 +261,7 @@ begin
   else
     insert into categories(tg_id, type, name, emoji, color)
     values (p_tg_id, case when p->>'type' = 'income' then 'income' else 'expense' end, v_name,
-            left(coalesce(nullif(p->>'emoji',''), '📌'), 8), left(coalesce(nullif(p->>'color',''), '#64748B'), 9))
+            left(coalesce(nullif(p->>'emoji',''), '📌'), 8), left(coalesce(nullif(p->>'color',''), '#7A90A8'), 9))
     returning * into c;
   end if;
   return to_jsonb(c);
