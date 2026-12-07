@@ -2,9 +2,9 @@
 // /start -> til tanlash -> 7 kun bepul sinov -> "Ilovani ochish"
 // Tez kiritish: "25000 ovqat", "15k taksi", "+5mln ish haqi"
 // Chek rasmi -> adminlarga tasdiqlash tugmalari bilan boradi
-import { ADMIN_IDS, esc, isAdmin, num, rpc, sendMessage, tgApi, webAppUrl } from "../_shared/common.ts";
+import { ADMIN_IDS, esc, isAdmin, num, parseRef, rpc, sendMessage, tgApi, webAppUrl } from "../_shared/common.ts";
 import {
-  appKeyboard, asLang, botName, dmy, LANG_KEYBOARD, LANG_PROMPT, type Lang, money, payInfoText, reportText,
+  appKeyboard, asLang, botName, dmy, LANG_KEYBOARD, LANG_PROMPT, langKeyboard, type Lang, money, notifyJoined, notifyRef, payInfoText, reportText, sendRefInfo,
   sendExport, sendPayInfo, statusLine, t,
 } from "../_shared/texts.ts";
 
@@ -133,6 +133,7 @@ async function onPayDecision(cq: Any, parts: string[]) {
   await sendMessage(u.tg_id, months ? t(lang, "approved", { date: dmy(u.sub.until) }) : t(lang, "rejected", { support: esc(support) }), {
     reply_markup: appKeyboard(lang),
   });
+  await notifyRef(res.ref);
 }
 
 // ---------- Callback tugmalar ----------
@@ -144,14 +145,19 @@ async function onCallback(cq: Any) {
   if (parts[0] === "lang") {
     const lang = asLang(parts[1]);
     const before = await rpc("fx_get_user", { p_tg_id: cq.from.id });
-    const u = await rpc("fx_ensure_user", { p_tg_id: cq.from.id, p_first_name: cq.from.first_name ?? null, p_username: cq.from.username ?? null, p_lang: lang, p_tz: null });
+    const u = await rpc("fx_ensure_user", {
+      p_tg_id: cq.from.id, p_first_name: cq.from.first_name ?? null, p_username: cq.from.username ?? null, p_lang: lang, p_tz: null,
+      p_ref: !before && parts[2] ? Number(parts[2]) : null,
+    });
+    if (!before) await notifyJoined(u);
     await tgApi("answerCallbackQuery", { callback_query_id: cq.id });
     if (cq.message) await tgApi("editMessageText", { chat_id: chatId, message_id: cq.message.message_id, text: t(lang, "lang_set") });
     await setMenu(chatId, lang);
     const settings = await rpc("fx_public_settings");
     const text = before
       ? t(lang, "welcome_back", { name: esc(u.first_name || ""), status: statusLine(u) })
-      : t(lang, "welcome_new", { name: esc(u.first_name || ""), bot: botName(), days: settings.trial_days });
+      : t(lang, "welcome_new", { name: esc(u.first_name || ""), bot: botName(), days: u.referred_by ? u.sub.days_left : settings.trial_days }) +
+        (u.referred_by ? t(lang, "ref_line", { days: u.sub.days_left }) : "");
     return sendMessage(chatId, text, { reply_markup: appKeyboard(lang, !u.sub.active) });
   }
   if (parts[0] === "pay" && parts.length > 1) return onPayDecision(cq, parts);
@@ -179,7 +185,12 @@ async function onMessage(msg: Any) {
   const cmd = text.startsWith("/") ? text.split(/[\s@]/)[0].toLowerCase() : "";
 
   let user = await rpc("fx_get_user", { p_tg_id: msg.from.id });
-  if (!user || cmd === "/lang" || cmd === "/til") {
+  if (!user) {
+    // /start ref_123 — taklif havolasi; ref til tanlash tugmasiga qo'shib yuboriladi
+    const ref = cmd === "/start" ? parseRef(text.split(/\s+/)[1]) : null;
+    return sendMessage(chatId, LANG_PROMPT, { reply_markup: langKeyboard(ref && ref !== msg.from.id ? ref : null) });
+  }
+  if (cmd === "/lang" || cmd === "/til") {
     return sendMessage(chatId, LANG_PROMPT, { reply_markup: LANG_KEYBOARD });
   }
   user = await rpc("fx_ensure_user", { p_tg_id: msg.from.id, p_first_name: msg.from.first_name ?? null, p_username: msg.from.username ?? null, p_lang: null, p_tz: null });
@@ -193,6 +204,7 @@ async function onMessage(msg: Any) {
   }
   if (cmd === "/help" || cmd === "/yordam") return sendMessage(chatId, t(lang, "help", { bot: botName() }), { reply_markup: appKeyboard(lang) });
   if (cmd === "/id") return sendMessage(chatId, `<code>${chatId}</code>`);
+  if (["/ref", "/referal", "/invite", "/taklif"].includes(cmd)) return sendRefInfo(chatId, lang);
   if (["/pay", "/obuna", "/tolov"].includes(cmd)) {
     return sendMessage(chatId, statusLine(user) + "\n\n" + payInfoText(lang, await rpc("fx_public_settings")));
   }

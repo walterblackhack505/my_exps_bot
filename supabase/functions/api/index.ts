@@ -1,13 +1,13 @@
 // Mini App uchun API. Har so'rov Telegram initData imzosi bilan tekshiriladi.
 // Body: { action: "...", ...ma'lumot }
-import { cors, DbError, esc, isAdmin, json, rpc, sendMessage, tgApi, verifyInitData } from "../_shared/common.ts";
-import { appKeyboard, asLang, botName, LANG_KEYBOARD, LANG_PROMPT, reportText, sendExport, sendPayInfo, t } from "../_shared/texts.ts";
+import { cors, DbError, esc, isAdmin, json, parseRef, rpc, sendMessage, tgApi, verifyInitData } from "../_shared/common.ts";
+import { appKeyboard, asLang, botName, LANG_KEYBOARD, LANG_PROMPT, notifyJoined, notifyRef, refInfo, reportText, sendExport, sendPayInfo, t } from "../_shared/texts.ts";
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
 
 // Obunasiz ham ishlaydigan amallar
-const FREE = new Set(["bootstrap", "pay_intent", "settings_save"]);
+const FREE = new Set(["bootstrap", "pay_intent", "settings_save", "ref_info"]);
 
 const MSG: Record<string, string> = {
   bad_amount: "bad_amount",
@@ -36,7 +36,9 @@ Deno.serve(async (req) => {
       p_username: tgUser.username ?? null,
       p_lang: known ? null : (b.lang ?? (["ru", "en"].includes(tgUser.language_code ?? "") ? tgUser.language_code : "uz")),
       p_tz: typeof b.tz === "string" ? b.tz : null,
+      p_ref: known ? null : parseRef(tgUser._start),
     });
+    if (!known) await notifyJoined(user);
     const lang = asLang(user.lang);
 
     if (!FREE.has(action) && !action.startsWith("admin_") && !user.sub.active && !admin) {
@@ -49,14 +51,15 @@ Deno.serve(async (req) => {
         const data = await rpc("fx_bootstrap", { p_tg_id: uid });
         // Mini App orqali birinchi marta kirgan bo'lsa (botda /start bosmasdan), botda salomlashamiz
         if (!known) {
-          await sendMessage(uid, t(lang, "welcome_new", { name: esc(user.first_name || ""), bot: botName(), days: data.settings.trial_days }));
+          await sendMessage(uid, t(lang, "welcome_new", { name: esc(user.first_name || ""), bot: botName(), days: user.referred_by ? user.sub.days_left : data.settings.trial_days }) +
+            (user.referred_by ? t(lang, "ref_line", { days: user.sub.days_left }) : ""));
           await sendMessage(uid, LANG_PROMPT, { reply_markup: LANG_KEYBOARD });
         }
         if (!user.sub.active && !admin) {
           data.transactions = [];
         }
         const s = data.settings;
-        return json({ ...data, is_admin: admin, settings: { price: s.price, card_number: s.card_number, card_holder: s.card_holder, support: s.support, trial_days: s.trial_days } });
+        return json({ ...data, is_admin: admin, ref: await refInfo(uid), settings: { price: s.price, card_number: s.card_number, card_holder: s.card_holder, support: s.support, trial_days: s.trial_days, ref_need: s.ref_need, ref_days: s.ref_days, ref_trial_days: s.ref_trial_days } });
       }
       case "tx_save":
         return json({ transaction: await rpc("fx_tx_save", { p_tg_id: uid, p: b.tx ?? {} }) });
@@ -84,6 +87,8 @@ Deno.serve(async (req) => {
       case "export_send":
         await sendExport(uid, lang);
         return json({ ok: true });
+      case "ref_info":
+        return json({ ref: await refInfo(uid) });
       case "pay_intent":
         await sendPayInfo(uid, lang);
         return json({ ok: true });
@@ -113,6 +118,7 @@ Deno.serve(async (req) => {
           const support = settings.support ? ` (@${String(settings.support).replace(/^@/, "")})` : "";
           const date = String(u.sub.until).slice(0, 10).split("-").reverse().join(".");
           await sendMessage(u.tg_id, Number(b.months) ? t(l, "approved", { date }) : t(l, "rejected", { support }), { reply_markup: appKeyboard(l) });
+          await notifyRef(res.ref);
           const full = await rpc("fx_payment_get", { p_id: Number(b.id) });
           for (const m of full?.admin_msgs ?? []) {
             await tgApi("editMessageReplyMarkup", { chat_id: m.chat_id, message_id: m.message_id, reply_markup: { inline_keyboard: [] } });

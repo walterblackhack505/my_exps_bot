@@ -65,6 +65,11 @@ create table if not exists payments (
 );
 create index if not exists payments_status on payments(status, created_at desc);
 
+-- Referal (do'stni taklif qilish)
+alter table app_users add column if not exists referred_by bigint;
+alter table app_users add column if not exists ref_rewarded boolean not null default false; -- bu foydalanuvchining birinchi to'lovi taklif qilganga hisoblanganmi
+create index if not exists app_users_referred_by on app_users(referred_by);
+
 create table if not exists settings (
   key   text primary key,
   value jsonb not null
@@ -74,7 +79,10 @@ insert into settings(key, value) values
   ('trial_days', '7'),
   ('card_number', '""'),            -- admin paneldan kiritiladi
   ('card_holder', '""'),
-  ('support', '""')                 -- yordam uchun Telegram username
+  ('support', '""'),                -- yordam uchun Telegram username
+  ('ref_need', '3'),                -- nechta to'lagan do'st uchun bonus beriladi
+  ('ref_days', '30'),               -- taklif qilganga bonus, kun
+  ('ref_trial_days', '10')          -- havola orqali kelgan do'stning sinov muddati, kun
 on conflict (key) do nothing;
 
 -- Jadvallarni ochiq kalitdan yopamiz (RLS yoqilgan, siyosat yo'q = hech kim o'qiy olmaydi)
@@ -119,8 +127,9 @@ $$;
 -- Foydalanuvchi
 -- =============================================================
 -- Yangi bo'lsa: yaratadi, sinov muddatini beradi, standart kategoriyalarni tanlangan tilda qo'shadi
+drop function if exists fx_ensure_user(bigint, text, text, text, text);
 create or replace function fx_ensure_user(p_tg_id bigint, p_first_name text default null, p_username text default null,
-                                          p_lang text default null, p_tz text default null)
+                                          p_lang text default null, p_tz text default null, p_ref bigint default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   u app_users;
@@ -129,15 +138,21 @@ declare
   cats jsonb;
   c jsonb;
   i int := 0;
+  v_ref bigint := null;
 begin
   -- Vaqt mintaqasi to'g'riligini tekshiramiz
   if p_tz is not null and exists (select 1 from pg_timezone_names where name = p_tz) then tzv := p_tz; end if;
 
   select * into u from app_users where tg_id = p_tg_id;
   if not found then
-    insert into app_users(tg_id, first_name, username, lang, tz, trial_until)
+    -- Taklif qilgan odam mavjud bo'lsa va o'zi bo'lmasa — referal sifatida yozamiz
+    if p_ref is not null and p_ref <> p_tg_id and exists (select 1 from app_users where tg_id = p_ref) then v_ref := p_ref; end if;
+    insert into app_users(tg_id, first_name, username, lang, tz, trial_until, referred_by)
     values (p_tg_id, p_first_name, p_username, l, coalesce(tzv, 'Asia/Tashkent'),
-            now() + make_interval(days => coalesce((fx_setting('trial_days'))::int, 7)))
+            now() + make_interval(days => case when v_ref is not null
+                                              then coalesce((fx_setting('ref_trial_days'))::int, 10)
+                                              else coalesce((fx_setting('trial_days'))::int, 7) end),
+            v_ref)
     returning * into u;
 
     cats := case l
@@ -355,7 +370,12 @@ language plpgsql security definer set search_path = public as $$
 declare
   pay payments;
   u app_users;
+  r app_users;
   v_price bigint := coalesce((fx_setting('price'))::bigint, 0);
+  v_need int := greatest(1, coalesce((fx_setting('ref_need'))::int, 3));
+  v_days int := coalesce((fx_setting('ref_days'))::int, 30);
+  v_paid int;
+  v_ref jsonb := null;
 begin
   select * into pay from payments where id = p_id for update;
   if not found then raise exception 'not_found'; end if;
@@ -366,12 +386,38 @@ begin
     u := fx_extend(pay.tg_id, p_months, 0);
     update payments set status = 'approved', months = p_months, amount = v_price * p_months,
       decided_at = now(), decided_by = p_admin where id = p_id returning * into pay;
+    -- Referal: do'stning birinchi tasdiqlangan to'lovi taklif qilganga hisoblanadi
+    if u.referred_by is not null and not u.ref_rewarded then
+      update app_users set ref_rewarded = true where tg_id = u.tg_id returning * into u;
+      select count(*) into v_paid from app_users where referred_by = u.referred_by and ref_rewarded;
+      if v_paid % v_need = 0 and v_days > 0 then
+        r := fx_extend(u.referred_by, 0, v_days);
+      else
+        select * into r from app_users where tg_id = u.referred_by;
+      end if;
+      if r.tg_id is not null then
+        v_ref := jsonb_build_object('tg_id', r.tg_id, 'lang', r.lang, 'paid', v_paid, 'need', v_need, 'days', v_days,
+                                    'rewarded', v_paid % v_need = 0 and v_days > 0, 'friend', u.first_name, 'user', fx_user_json(r));
+      end if;
+    end if;
   else
     update payments set status = 'rejected', decided_at = now(), decided_by = p_admin where id = p_id returning * into pay;
     select * into u from app_users where tg_id = pay.tg_id;
   end if;
-  return jsonb_build_object('payment', to_jsonb(pay), 'already', false, 'user', fx_user_json(u));
+  return jsonb_build_object('payment', to_jsonb(pay), 'already', false, 'user', fx_user_json(u), 'ref', v_ref);
 end $$;
+
+-- Referal ma'lumoti (Mini App va /ref uchun)
+create or replace function fx_ref_info(p_tg_id bigint) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'invited', (select count(*) from app_users where referred_by = p_tg_id),
+    'paid',    (select count(*) from app_users where referred_by = p_tg_id and ref_rewarded),
+    'need',    greatest(1, coalesce((fx_setting('ref_need'))::int, 3)),
+    'days',    coalesce((fx_setting('ref_days'))::int, 30),
+    'trial',   coalesce((fx_setting('ref_trial_days'))::int, 10)
+  )
+$$;
 
 -- =============================================================
 -- Admin
@@ -386,6 +432,14 @@ language sql stable security definer set search_path = public as $$
     'expired',  (select count(*) from app_users where greatest(trial_until, paid_until) <= now()),
     'active_7d',(select count(distinct tg_id) from transactions where created_at > now() - interval '7 days'),
     'pending',  (select count(*) from payments where status = 'pending'),
+    'ref_users',(select count(*) from app_users where referred_by is not null),
+    'ref_paid', (select count(*) from app_users where ref_rewarded),
+    'top_ref',  coalesce((select jsonb_agg(x) from (
+        select jsonb_build_object('tg_id', r.tg_id, 'first_name', r.first_name, 'username', r.username,
+               'invited', count(u.*), 'paid', count(u.*) filter (where u.ref_rewarded)) x
+        from app_users u join app_users r on r.tg_id = u.referred_by
+        group by r.tg_id, r.first_name, r.username
+        order by count(u.*) filter (where u.ref_rewarded) desc, count(u.*) desc limit 5) s), '[]'),
     'revenue_month', (select coalesce(sum(amount), 0) from payments where status = 'approved'
                       and decided_at >= date_trunc('month', now() at time zone 'Asia/Tashkent') at time zone 'Asia/Tashkent'),
     'revenue_total', (select coalesce(sum(amount), 0) from payments where status = 'approved'),
@@ -401,7 +455,10 @@ language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(x), '[]') from (
     select jsonb_build_object('tg_id', u.tg_id, 'first_name', u.first_name, 'username', u.username, 'lang', u.lang,
       'created_at', u.created_at, 'last_seen', u.last_seen, 'bot_blocked', u.bot_blocked, 'sub', fx_sub(u),
-      'tx_count', (select count(*) from transactions t where t.tg_id = u.tg_id)) x
+      'tx_count', (select count(*) from transactions t where t.tg_id = u.tg_id),
+      'referred_by', u.referred_by,
+      'invited', (select count(*) from app_users x where x.referred_by = u.tg_id),
+      'ref_paid', (select count(*) from app_users x where x.referred_by = u.tg_id and x.ref_rewarded)) x
     from app_users u
     where (coalesce(p_search,'') = '' or u.first_name ilike '%'||p_search||'%' or u.username ilike '%'||p_search||'%' or u.tg_id::text = p_search)
       and case p_filter
@@ -447,8 +504,10 @@ language plpgsql security definer set search_path = public as $$
 declare k text;
 begin
   for k in select * from jsonb_object_keys(p) loop
-    if k in ('price','trial_days') then
+    if k in ('price','trial_days','ref_days','ref_trial_days') then
       insert into settings values (k, to_jsonb(greatest(0, (p->>k)::bigint))) on conflict (key) do update set value = excluded.value;
+    elsif k = 'ref_need' then
+      insert into settings values (k, to_jsonb(greatest(1, (p->>k)::bigint))) on conflict (key) do update set value = excluded.value;
     elsif k in ('card_number','card_holder','support') then
       insert into settings values (k, to_jsonb(left(trim(p->>k), 80))) on conflict (key) do update set value = excluded.value;
     end if;

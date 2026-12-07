@@ -50,6 +50,7 @@ export interface TgUser {
   last_name?: string;
   username?: string;
   language_code?: string;
+  _start?: string | null; // Mini App startapp parametri (masalan ref_123)
 }
 
 export async function verifyInitData(initData: string, maxAgeSec = 7 * 86400): Promise<TgUser | null> {
@@ -65,7 +66,9 @@ export async function verifyInitData(initData: string, maxAgeSec = 7 * 86400): P
   const authDate = Number(params.get("auth_date") ?? 0);
   if (!authDate || Date.now() / 1000 - authDate > maxAgeSec) return null;
   try {
-    return JSON.parse(params.get("user") ?? "null");
+    const u = JSON.parse(params.get("user") ?? "null");
+    if (u) u._start = params.get("start_param");
+    return u;
   } catch {
     return null;
   }
@@ -108,6 +111,21 @@ export async function sendDocument(chatId: number, fileName: string, content: st
 
 export const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export const num = (n: number | string) => Math.round(Number(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+// Bot username (getMe orqali, bir marta olinadi)
+let botUsername = Deno.env.get("BOT_USERNAME") ?? "";
+export async function getBotUsername(): Promise<string> {
+  if (!botUsername) {
+    const r = await tgApi("getMe", {});
+    botUsername = r?.result?.username ?? "";
+  }
+  return botUsername;
+}
+// "ref_123" -> 123
+export const parseRef = (s: unknown) => {
+  const m = String(s ?? "").match(/^ref_?(\d{3,15})$/);
+  return m ? Number(m[1]) : null;
+};
 
 export function webAppUrl(lang: string, extra = "") {
   if (!WEBAPP_URL) return "";

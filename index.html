@@ -245,6 +245,16 @@
   input, textarea { caret-color: var(--cyan); }
   input::placeholder, textarea::placeholder { color: var(--hint); opacity: .8; }
   input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px var(--card) inset; -webkit-text-fill-color: var(--ink); }
+  .invite-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: linear-gradient(90deg, rgba(255,194,61,.1), rgba(255,194,61,.02)); border-radius: 16px; padding: 10px 12px; margin-bottom: 10px; box-shadow: inset 0 0 0 1px rgba(255,194,61,.35); }
+  .invite-row .iv-ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(255,194,61,.12); flex: none; }
+  .invite-row .iv-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .invite-row .iv-t b { font-size: 13px; }
+  .inv-hero { width: 60px; height: 60px; border-radius: 20px; margin: 2px auto 10px; display: grid; place-items: center; background: rgba(255,194,61,.1); box-shadow: inset 0 0 0 1px rgba(255,194,61,.5), 0 0 26px -6px #FFC23D; }
+  .inv-steps { display: flex; gap: 6px; margin: 10px 0; }
+  .inv-steps i { flex: 1; height: 8px; border-radius: 99px; background: var(--soft); }
+  .inv-steps i.on { background: linear-gradient(90deg, #FFC23D, #FF8A1F); box-shadow: 0 0 10px rgba(255,194,61,.7); }
+  .linkbox { width: 100%; padding: 11px 12px; color: var(--cyan); font-weight: 700; font-size: 13px; text-align: left; }
+  .linkbox span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hidden { display: none !important; }
   .loading { text-align: center; padding: 90px 0; color: var(--hint); }
 
@@ -303,7 +313,7 @@ const QS = new URLSearchParams(location.search);
 // ================= Tarjimalar =================
 const I18N = {
   uz: {
-    hello: 'Salom', cancel: 'Bekor qilish', yes: 'Ha', pick_date: 'Sana', pick_hour: 'Hisobot vaqti', quick_add: "Tez qo'shish", avg_short: "o'rtacha", today_exp: 'Bugungi xarajat', month_exp: '{m} xarajati', avg_day: "O'rtacha / kun", cur: "so'm",
+    hello: 'Salom', inv_title: "Do'stlarni taklif qiling", inv_home: "Do'st taklif qiling — {days} kun bepul", inv_text: "Har <b>{need} ta</b> to'lov qilgan do'stingiz uchun sizga <b>{days} kun bepul</b> obuna. Do'stingiz esa <b>{trial} kunlik</b> bepul sinov oladi.", inv_prog: "Keyingi bonusgacha", inv_invited: 'Taklif qilganlar', inv_paid: "To'laganlar", inv_link: 'Sizning havolangiz', inv_share: "Do'stlarga yuborish", inv_copied: 'Havola nusxalandi ✅', inv_share_text: "Kunlik xarajatlarimni shu bot bilan yuritaman — juda qulay! Havola orqali kirsangiz, {trial} kun bepul 👇", inv_or: "yoki do'stlarni taklif qilib bepul oling", cancel: 'Bekor qilish', yes: 'Ha', pick_date: 'Sana', pick_hour: 'Hisobot vaqti', quick_add: "Tez qo'shish", avg_short: "o'rtacha", today_exp: 'Bugungi xarajat', month_exp: '{m} xarajati', avg_day: "O'rtacha / kun", cur: "so'm",
     budget_line: 'Oylik byudjet: {a} / {b}', per_day: "Kuniga ~{n} so'm sarflash mumkin", over: "Byudjetdan {n} so'm oshdi",
     month_inc: 'Oy daromadi', recent: "So'nggi yozuvlar", empty_tx: "Hali yozuv yo'q.<br>Pastdagi <b>+</b> tugmasi bilan birinchi xarajatni kiriting.",
     t_home: 'Asosiy', t_stats: 'Statistika', t_cats: 'Kategoriya', t_set: 'Sozlama', t_admin: 'Admin',
@@ -328,7 +338,7 @@ const I18N = {
     mon: ['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek'], wd: ['Dush','Sesh','Chor','Pay','Jum','Shan','Yak'],
   },
   ru: {
-    hello: 'Привет', cancel: 'Отмена', yes: 'Да', pick_date: 'Дата', pick_hour: 'Время отчёта', quick_add: 'Быстро добавить', avg_short: 'среднее', today_exp: 'Расходы сегодня', month_exp: 'Расходы за {m}', avg_day: 'В среднем / день', cur: 'сум',
+    hello: 'Привет', inv_title: 'Пригласите друзей', inv_home: 'Пригласите друга — {days} дн. бесплатно', inv_text: 'За каждые <b>{need}</b> оплативших друга — <b>{days} дн. бесплатно</b>. Друг получит <b>{trial} дн.</b> бесплатного периода.', inv_prog: 'До следующего бонуса', inv_invited: 'Приглашено', inv_paid: 'Оплатили', inv_link: 'Ваша ссылка', inv_share: 'Отправить друзьям', inv_copied: 'Ссылка скопирована ✅', inv_share_text: 'Веду ежедневные расходы в этом боте — очень удобно! По ссылке {trial} дней бесплатно 👇', inv_or: 'или пригласите друзей и получите бесплатно', cancel: 'Отмена', yes: 'Да', pick_date: 'Дата', pick_hour: 'Время отчёта', quick_add: 'Быстро добавить', avg_short: 'среднее', today_exp: 'Расходы сегодня', month_exp: 'Расходы за {m}', avg_day: 'В среднем / день', cur: 'сум',
     budget_line: 'Бюджет на месяц: {a} / {b}', per_day: 'Можно тратить ~{n} сум в день', over: 'Бюджет превышен на {n} сум',
     month_inc: 'Доход за месяц', recent: 'Последние записи', empty_tx: 'Записей пока нет.<br>Нажмите <b>+</b> внизу, чтобы добавить первый расход.',
     t_home: 'Главная', t_stats: 'Статистика', t_cats: 'Категории', t_set: 'Настройки', t_admin: 'Админ',
@@ -353,7 +363,7 @@ const I18N = {
     mon: ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'], wd: ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],
   },
   en: {
-    hello: 'Hi', cancel: 'Cancel', yes: 'Yes', pick_date: 'Date', pick_hour: 'Report time', quick_add: 'Quick add', avg_short: 'avg', today_exp: 'Spent today', month_exp: '{m} spending', avg_day: 'Average / day', cur: 'UZS',
+    hello: 'Hi', inv_title: 'Invite friends', inv_home: 'Invite a friend — {days} days free', inv_text: 'For every <b>{need}</b> friends who pay, you get <b>{days} days free</b>. Your friend gets a <b>{trial}-day</b> free trial.', inv_prog: 'Next bonus', inv_invited: 'Invited', inv_paid: 'Paid', inv_link: 'Your link', inv_share: 'Send to friends', inv_copied: 'Link copied ✅', inv_share_text: 'I track my daily spending with this bot — really handy! Use the link for {trial} free days 👇', inv_or: 'or invite friends to get it free', cancel: 'Cancel', yes: 'Yes', pick_date: 'Date', pick_hour: 'Report time', quick_add: 'Quick add', avg_short: 'avg', today_exp: 'Spent today', month_exp: '{m} spending', avg_day: 'Average / day', cur: 'UZS',
     budget_line: 'Monthly budget: {a} / {b}', per_day: 'You can spend ~{n} a day', over: 'Over budget by {n}',
     month_inc: 'Income this month', recent: 'Recent records', empty_tx: 'No records yet.<br>Tap <b>+</b> below to add your first expense.',
     t_home: 'Home', t_stats: 'Stats', t_cats: 'Categories', t_set: 'Settings', t_admin: 'Admin',
@@ -516,7 +526,7 @@ async function load() {
   }
 }
 function applyBootstrap(b) {
-  S.user = b.user; S.settings = b.settings || {}; S.isAdmin = !!b.is_admin;
+  S.user = b.user; S.settings = b.settings || {}; S.isAdmin = !!b.is_admin; S.ref = b.ref || null;
   S.today = b.user.today; if (!S.anchor) S.anchor = S.today;
   LANG = b.user.lang || LANG; document.documentElement.lang = LANG;
   S.allCats = b.categories || []; S.cats = S.allCats.filter((c) => !c.archived);
@@ -618,6 +628,7 @@ function viewHome() {
       <div class="tile"><div class="ic" style="background:rgba(43,255,184,.1)">${mi ? icon('in', '#2BFFB8', 19) : icon('calendar', '#2BFFB8', 19)}</div><span class="muted">${mi ? L('month_inc') : L('avg_day')}</span><b class="num">${mi ? '+' + fmt(mi) : fmt(me / days)}</b></div>
     </div>
     ${budgetHtml}
+    ${inviteRow()}
     <h2>${L('quick_add')}</h2>
     <div class="quick-cats">${quick.map((c) => `<button class="qc" onclick="openTx(null, ${c.id})"><div class="sq" style="--c:${c.color}">${catIc(c, 24)}</div>${esc(c.name)}</button>`).join('')}</div>
     <h2>${L('recent')}</h2>
@@ -640,10 +651,45 @@ function payBlock() {
     <button class="btn" onclick="payIntent()">${L('paid_btn')}</button>
     ${s.support ? `<p class="muted" style="text-align:center">${L('support')}: <a href="https://t.me/${esc(String(s.support).replace(/^@/, ''))}">@${esc(String(s.support).replace(/^@/, ''))}</a></p>` : ''}`;
 }
-function viewPaywall() {
-  return `<div class="paywall"><div class="e">${icon('lock', '#00E5FF', 40)}</div><h1>${L('pw_title')}</h1><p class="muted">${L('pw_text')}</p>${payBlock()}</div>`;
+// ================= Referal =================
+function inviteRow() {
+  if (!S.ref?.link) return '';
+  const r = S.ref, p = Number(r.paid) % Number(r.need);
+  return `<button class="invite-row" onclick="openInvite()">
+    <span class="iv-ic">${icon('gift', '#FFC23D', 20)}</span>
+    <span class="iv-t"><b>${L('inv_home', { days: r.days })}</b><span class="muted">${L('inv_prog')}: ${p}/${r.need}</span></span>
+    ${icon('chevron', 'var(--hint)', 16)}</button>`;
 }
-function openPay() { openSheet(`<h3 style="margin:0 0 4px;text-align:center">${L('subscription')}</h3><div style="text-align:center">${payBlock()}</div>`); }
+function openInvite() {
+  const r = S.ref; if (!r?.link) return;
+  const p = Number(r.paid) % Number(r.need);
+  openSheet(`
+    <div class="inv-hero">${icon('gift', '#FFC23D', 34)}</div>
+    <h3>${L('inv_title')}</h3>
+    <p class="muted" style="text-align:center;font-size:13px;margin:-4px 8px 12px">${L('inv_text', { need: r.need, days: r.days, trial: r.trial })}</p>
+    <div class="card">
+      <div class="row between"><b>${L('inv_prog')}</b><b class="num" style="color:var(--cyan)">${p}/${r.need}</b></div>
+      <div class="inv-steps">${Array.from({ length: Number(r.need) }, (_, i) => `<i class="${i < p ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="row between muted"><span>${L('inv_invited')}: <b style="color:var(--ink)">${r.invited}</b></span><span>${L('inv_paid')}: <b style="color:var(--ink)">${r.paid}</b></span></div>
+    </div>
+    <div class="muted" style="margin:2px 4px 6px">${L('inv_link')}</div>
+    <button class="field linkbox" onclick="copyRef()">${icon('copy', 'var(--cyan)', 17)}<span>${esc(r.link.replace('https://', ''))}</span></button>
+    <button class="btn" onclick="shareRef()">${L('inv_share')}</button>`);
+}
+async function copyRef() {
+  try { await navigator.clipboard.writeText(S.ref.link); } catch { const i = document.createElement('input'); i.value = S.ref.link; document.body.append(i); i.select(); document.execCommand('copy'); i.remove(); }
+  haptic('ok'); toast(L('inv_copied'));
+}
+function shareRef() {
+  const url = `https://t.me/share/url?url=${encodeURIComponent(S.ref.link)}&text=${encodeURIComponent(L('inv_share_text', { trial: S.ref.trial }))}`;
+  try { tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, '_blank'); } catch { window.open(url, '_blank'); }
+}
+
+function viewPaywall() {
+  return `<div class="paywall"><div class="e">${icon('lock', '#00E5FF', 40)}</div><h1>${L('pw_title')}</h1><p class="muted">${L('pw_text')}</p>${payBlock()}
+    ${S.ref?.link ? `<p class="muted" style="margin:14px 0 6px">${L('inv_or')}</p>${inviteRow()}` : ''}</div>`;
+}
+function openPay() { openSheet(`<h3 style="margin:0 0 4px;text-align:center">${L('subscription')}</h3><div style="text-align:center">${payBlock()}</div>${S.ref?.link ? `<p class="muted" style="text-align:center;margin:12px 0 6px">${L('inv_or')}</p>${inviteRow()}` : ''}`); }
 async function copyCard() {
   const v = String(S.settings.card_number).replace(/\s/g, '');
   try { await navigator.clipboard.writeText(v); } catch { const i = document.createElement('input'); i.value = v; document.body.append(i); i.select(); document.execCommand('copy'); i.remove(); }
@@ -833,6 +879,7 @@ function viewSettings() {
   const u = S.user;
   return `
     ${subLine()}
+    ${inviteRow()}
     <h2>${L('budget')}</h2>
     <div class="card"><div class="set"><div><div>${L('m_budget')}</div><div class="muted">${L('no_budget')}</div></div>
       <input id="sBudget" inputmode="numeric" value="${Number(u.monthly_budget) ? fmt(u.monthly_budget) : ''}" placeholder="0" oninput="fmtInput(this)" onchange="saveSettings()"></div></div>
@@ -969,7 +1016,17 @@ function admDash(s) {
       <div class="card" onclick="S.adm.sub='pays';render()" style="cursor:pointer"><span class="muted">🧾 Kutilmoqda</span><b style="color:${s.pending ? 'var(--amber)' : 'inherit'}">${s.pending} ›</b></div>
     </div>
     ${months.length > 1 ? `<div class="card chart" style="margin-top:12px"><div class="muted" style="margin-bottom:6px">Oylik tushum</div>${barChart(months, 'inc')}</div>` : ''}
-    <p class="muted" style="margin:12px 4px">Konversiya: ${s.users ? Math.round(s.paid / s.users * 100) : 0}% foydalanuvchi to'lagan.</p>`;
+    <p class="muted" style="margin:12px 4px">Konversiya: ${s.users ? Math.round(s.paid / s.users * 100) : 0}% foydalanuvchi to'lagan.</p>
+    <h2>Referal</h2>
+    <div class="kpis">
+      <div class="card"><span class="muted">Havola orqali kelgan</span><b>${s.ref_users ?? 0}</b></div>
+      <div class="card"><span class="muted">Ulardan to'lagan</span><b class="inc">${s.ref_paid ?? 0}</b></div>
+    </div>
+    ${(s.top_ref || []).length ? `<div class="list" style="margin-top:8px">${s.top_ref.map((r, i) => `
+      <div class="tx" style="cursor:default"><div class="ico" style="background:rgba(255,194,61,.1);color:#FFC23D;font:800 14px var(--display)">${i + 1}</div>
+      <div class="mid"><div>${esc(r.first_name || '—')} ${r.username ? `<span class="muted">@${esc(r.username)}</span>` : ''}</div><div class="muted">ID ${r.tg_id}</div></div>
+      <div class="num" style="text-align:right;font-weight:800">${r.paid}<span class="muted"> / ${r.invited}</span></div></div>`).join('')}</div>
+      <p class="muted" style="margin:6px 4px">To'lagan / taklif qilgan do'stlar soni</p>` : ''}`;
 }
 function admPays(list) {
   const st = S.adm.payStatus || 'pending';
@@ -1000,6 +1057,7 @@ function admUsers(list) {
     ${!list.length ? '<div class="card empty">Topilmadi</div>' : `<div class="card" style="padding:4px 16px">${list.map((u) => `
       <div class="urow"><div class="row between"><b>${esc(u.first_name || '—')} ${u.username ? `<span class="muted">@${esc(u.username)}</span>` : ''}</b><span class="badge ${SUBK[u.sub.kind][0]}">${SUBK[u.sub.kind][1]}</span></div>
       <div class="muted">ID ${u.tg_id} · ${u.lang.toUpperCase()} · ${u.tx_count} yozuv · ${u.sub.until ? 'gacha: ' + dmy(u.sub.until) : ''}${u.bot_blocked ? ' · 🚫 botni bloklagan' : ''}</div>
+      ${u.invited || u.referred_by ? `<div class="muted" style="color:#FFC23D">${u.invited ? `Taklif qilgan: ${u.invited} (to'lagan: ${u.ref_paid})` : ''}${u.invited && u.referred_by ? '. ' : ''}${u.referred_by ? `Kim orqali: ID ${u.referred_by}` : ''}</div>` : ''}
       <div class="btns"><button class="btn sm sec" style="background:var(--canvas)" onclick="admGrant(${u.tg_id},30)">+30 kun</button><button class="btn sm sec" style="background:var(--canvas)" onclick="admGrant(${u.tg_id},7)">+7 kun</button><button class="btn sm sec" style="background:var(--canvas)" onclick="admGrantAsk(${u.tg_id})">Boshqa…</button></div>
       </div>`).join('')}</div>`}`;
 }
@@ -1018,12 +1076,18 @@ function admConf(s) {
       <div class="set"><div>Karta egasi</div><input id="aHolder" value="${esc(s.card_holder)}" placeholder="ISM FAMILIYA" style="width:190px"></div>
       <div class="set"><div>Yordam (username)</div><input id="aSupport" value="${esc(s.support)}" placeholder="@username" style="width:190px"></div>
     </div>
+    <h2>Referal</h2>
+    <div class="card">
+      <div class="set"><div><div>Nechta to'lagan do'st</div><div class="muted">bonus uchun kerak</div></div><input id="aRefNeed" inputmode="numeric" value="${s.ref_need ?? 3}"></div>
+      <div class="set"><div><div>Bonus, kun</div><div class="muted">taklif qilganga beriladi</div></div><input id="aRefDays" inputmode="numeric" value="${s.ref_days ?? 30}"></div>
+      <div class="set"><div><div>Do'stning sinovi, kun</div><div class="muted">havola orqali kelganga</div></div><input id="aRefTrial" inputmode="numeric" value="${s.ref_trial_days ?? 10}"></div>
+    </div>
     <button class="btn" onclick="admSaveConf()">Saqlash</button>
-    <p class="muted" style="margin:12px 4px">Narx o'zgarsa, keyingi to'lovlardan boshlab amal qiladi. Sinov muddati faqat yangi foydalanuvchilarga ta'sir qiladi.</p>`;
+    <p class="muted" style="margin:12px 4px">Narx o'zgarsa, keyingi to'lovlardan boshlab amal qiladi. Sinov muddatlari faqat yangi foydalanuvchilarga ta'sir qiladi. Referal bonusi do'stning birinchi tasdiqlangan to'lovida hisoblanadi.</p>`;
 }
 async function admSaveConf() {
   try {
-    const j = await api('admin_settings_save', { settings: { price: parseNum($('#aPrice').value), trial_days: parseNum($('#aTrial').value), card_number: $('#aCard').value, card_holder: $('#aHolder').value, support: $('#aSupport').value.replace(/^@/, '') } });
+    const j = await api('admin_settings_save', { settings: { price: parseNum($('#aPrice').value), trial_days: parseNum($('#aTrial').value), card_number: $('#aCard').value, card_holder: $('#aHolder').value, support: $('#aSupport').value.replace(/^@/, ''), ref_need: Math.max(1, parseNum($('#aRefNeed').value)), ref_days: parseNum($('#aRefDays').value), ref_trial_days: parseNum($('#aRefTrial').value) } });
     S.settings = { ...S.settings, ...j.settings }; haptic('ok'); toast('Saqlandi ✅');
   } catch (e) { toast(e.message); }
 }
@@ -1166,15 +1230,15 @@ function demoApi(action, b) {
   }
   const ok = (x) => Promise.resolve(JSON.parse(JSON.stringify(x)));
   switch (action) {
-    case 'bootstrap': return ok({ user: DB.user, settings: DB.settings, categories: DB.cats, transactions: DB.user.sub.active ? DB.txs.slice().sort((a, b) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1)) : [], is_admin: QS.get('demo') === 'admin' });
+    case 'bootstrap': return ok({ user: DB.user, settings: DB.settings, categories: DB.cats, transactions: DB.user.sub.active ? DB.txs.slice().sort((a, b) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1)) : [], is_admin: QS.get('demo') === 'admin', ref: { invited: 5, paid: 2, need: 3, days: 30, trial: 10, link: 'https://t.me/my_exps_bot?start=ref_1' } });
     case 'tx_save': { const t = { ...b.tx, id: b.tx.id || DB.id++, note: b.tx.note || '' }; DB.txs = DB.txs.filter((x) => x.id !== t.id); DB.txs.push(t); return ok({ transaction: t }); }
     case 'tx_delete': DB.txs = DB.txs.filter((x) => x.id !== b.id); return ok({ ok: true });
     case 'cat_save': { const c = { archived: false, sort: 100, ...b.category, id: b.category.id || DB.id++ }; DB.cats = DB.cats.filter((x) => x.id !== c.id).concat(c); return ok({ category: c }); }
     case 'cat_delete': DB.cats = DB.cats.filter((x) => x.id !== b.id); return ok({ categories: DB.cats });
     case 'settings_save': Object.assign(DB.user, b.settings); return ok({ user: DB.user });
-    case 'admin_stats': return ok({ stats: { users: 148, new_7d: 23, paid: 41, trial: 37, expired: 70, active_7d: 66, pending: 2, revenue_month: 620000, revenue_total: 2140000, by_month: [{ m: addMonths(DB.today, -3).slice(0, 7), sum: 260000 }, { m: addMonths(DB.today, -2).slice(0, 7), sum: 480000 }, { m: addMonths(DB.today, -1).slice(0, 7), sum: 780000 }, { m: DB.today.slice(0, 7), sum: 620000 }] }, settings: DB.settings });
+    case 'admin_stats': return ok({ stats: { ref_users: 31, ref_paid: 12, top_ref: [{ tg_id: 5012345, first_name: 'Aziz', username: 'aziz_t', invited: 9, paid: 6 }, { tg_id: 6123456, first_name: 'Malika', invited: 4, paid: 3 }], users: 148, new_7d: 23, paid: 41, trial: 37, expired: 70, active_7d: 66, pending: 2, revenue_month: 620000, revenue_total: 2140000, by_month: [{ m: addMonths(DB.today, -3).slice(0, 7), sum: 260000 }, { m: addMonths(DB.today, -2).slice(0, 7), sum: 480000 }, { m: addMonths(DB.today, -1).slice(0, 7), sum: 780000 }, { m: DB.today.slice(0, 7), sum: 620000 }] }, settings: DB.settings });
     case 'admin_payments': return ok({ payments: [{ id: 57, first_name: 'Aziz', username: 'aziz_t', status: 'pending', created_at: DB.today }, { id: 56, first_name: 'Malika', status: 'pending', created_at: DB.today }] });
-    case 'admin_users': return ok({ users: [{ tg_id: 5012345, first_name: 'Aziz', username: 'aziz_t', lang: 'uz', tx_count: 214, sub: { kind: 'paid', until: addDays(DB.today, 21) } }, { tg_id: 6123456, first_name: 'Malika', lang: 'ru', tx_count: 35, sub: { kind: 'trial', until: addDays(DB.today, 4) } }, { tg_id: 7234567, first_name: 'Sardor', lang: 'uz', tx_count: 3, bot_blocked: true, sub: { kind: 'expired', until: addDays(DB.today, -9) } }] });
+    case 'admin_users': return ok({ users: [{ tg_id: 5012345, first_name: 'Aziz', username: 'aziz_t', lang: 'uz', tx_count: 214, invited: 9, ref_paid: 6, sub: { kind: 'paid', until: addDays(DB.today, 21) } }, { tg_id: 6123456, first_name: 'Malika', lang: 'ru', tx_count: 35, sub: { kind: 'trial', until: addDays(DB.today, 4) } }, { tg_id: 7234567, first_name: 'Sardor', lang: 'uz', tx_count: 3, bot_blocked: true, sub: { kind: 'expired', until: addDays(DB.today, -9) } }] });
     default: return ok({ ok: true, sent: 1, failed: 0, settings: DB.settings, already: false });
   }
 }

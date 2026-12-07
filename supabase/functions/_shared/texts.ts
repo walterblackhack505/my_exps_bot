@@ -1,5 +1,5 @@
 // Bot xabarlari (3 til) va umumiy xabar quruvchilar: hisobot, to'lov ma'lumoti, obuna holati
-import { BOT_NAME, esc, num, rpc, sendDocument, sendMessage, webAppUrl } from "./common.ts";
+import { BOT_NAME, esc, getBotUsername, num, rpc, sendDocument, sendMessage, webAppUrl } from "./common.ts";
 
 export type Lang = "uz" | "ru" | "en";
 export const asLang = (l: unknown): Lang => (["uz", "ru", "en"].includes(l as string) ? (l as Lang) : "uz");
@@ -7,6 +7,13 @@ export const asLang = (l: unknown): Lang => (["uz", "ru", "en"].includes(l as st
 const T: Record<Lang, Record<string, string>> = {
   uz: {
     cur: "so'm",
+    ref_line: "\n\n🤝 Do'stingiz taklif qilgani uchun sinov muddati <b>{days} kun</b>.",
+    ref_joined: "🎉 <b>{name}</b> sizning havolangiz orqali qo'shildi! U to'lov qilganda hisoblanadi.",
+    ref_progress: "💳 Siz taklif qilgan <b>{name}</b> obuna to'ladi! Hisob: <b>{p}/{need}</b>. Yana {left} ta to'lagan do'st — va sizga <b>{days} kun</b> bepul.",
+    ref_reward: "🏆 Tabriklaymiz! {need} ta do'stingiz obuna to'ladi — sizga <b>{days} kun bepul</b> qo'shildi. Obuna {date} gacha.",
+    ref_info: "🤝 <b>Do'stlarni taklif qiling</b>\n\nHar <b>{need} ta</b> to'lov qilgan do'st uchun — <b>{days} kun bepul</b> obuna.\nDo'stingiz ham <b>{trial} kun</b> bepul sinov oladi (oddiy 7 kun o'rniga).\n\nTaklif qilganlar: <b>{invited}</b>, to'laganlar: <b>{paid}</b>\nKeyingi bonusgacha: <b>{prog}/{need}</b>\n\nSizning havolangiz:\n{link}",
+    ref_share_btn: "📤 Do'stlarga yuborish",
+    ref_share_text: "Kunlik xarajatlarimni shu bot bilan yuritaman — juda qulay! Havola orqali kirsangiz, {trial} kun bepul 👇",
     lang_set: "Til: O'zbekcha 🇺🇿",
     welcome_new:
       "Assalomu alaykum, {name}! 👋\n\n<b>{bot}</b> kunlik xarajat va daromadlaringizni yuritadi, statistikani ko'rsatadi va har kuni kechqurun hisobot yuboradi.\n\n🎁 Sizga <b>{days} kun bepul</b> sinov berildi.\n\nIlovani oching yoki shu yerga tez yozing:\n<code>25000 ovqat</code> — xarajat\n<code>15k taksi</code> — 15 000 so'm\n<code>+5mln ish haqi</code> — daromad",
@@ -14,7 +21,7 @@ const T: Record<Lang, Record<string, string>> = {
     open_app: "📊 Ilovani ochish",
     menu_button: "Hisob",
     help:
-      "<b>{bot}</b>\n\nTez kiritish:\n<code>25000 ovqat</code>, <code>15k taksi</code>, <code>+5mln ish haqi</code>\n\n/today — bugungi hisobot\n/week — shu hafta\n/month — shu oy\n/report — kunlik hisobotni yoqish/o'chirish\n/export — yozuvlarni Excel (CSV) faylda olish\n/pay — obuna va to'lov\n/lang — tilni o'zgartirish",
+      "<b>{bot}</b>\n\nTez kiritish:\n<code>25000 ovqat</code>, <code>15k taksi</code>, <code>+5mln ish haqi</code>\n\n/today — bugungi hisobot\n/week — shu hafta\n/month — shu oy\n/report — kunlik hisobotni yoqish/o'chirish\n/export — yozuvlarni Excel (CSV) faylda olish\n/pay — obuna va to'lov\n/ref — do'stlarni taklif qilib bepul obuna olish\n/lang — tilni o'zgartirish",
     saved: "{icon} <b>{amount}</b> — {emoji} {cat}{note}\n\nBugun jami xarajat: {total}",
     undo: "↩️ Bekor qilish",
     undone: "↩️ Bekor qilindi.",
@@ -54,6 +61,13 @@ const T: Record<Lang, Record<string, string>> = {
   },
   ru: {
     cur: "сум",
+    ref_line: "\n\n🤝 Вас пригласил друг, поэтому бесплатный период — <b>{days} дн.</b>",
+    ref_joined: "🎉 <b>{name}</b> присоединился по вашей ссылке! Засчитается после его оплаты.",
+    ref_progress: "💳 <b>{name}</b>, которого вы пригласили, оплатил подписку! Счёт: <b>{p}/{need}</b>. Ещё {left} оплативших друга — и вам <b>{days} дн.</b> бесплатно.",
+    ref_reward: "🏆 Поздравляем! {need} ваших друга оплатили подписку — вам добавлено <b>{days} дн. бесплатно</b>. Подписка до {date}.",
+    ref_info: "🤝 <b>Приглашайте друзей</b>\n\nЗа каждые <b>{need}</b> оплативших друга — <b>{days} дн. бесплатно</b>.\nДруг тоже получит <b>{trial} дн.</b> бесплатно (вместо обычных 7).\n\nПриглашено: <b>{invited}</b>, оплатили: <b>{paid}</b>\nДо следующего бонуса: <b>{prog}/{need}</b>\n\nВаша ссылка:\n{link}",
+    ref_share_btn: "📤 Отправить друзьям",
+    ref_share_text: "Веду ежедневные расходы в этом боте — очень удобно! По ссылке {trial} дней бесплатно 👇",
     lang_set: "Язык: Русский 🇷🇺",
     welcome_new:
       "Здравствуйте, {name}! 👋\n\n<b>{bot}</b> ведёт ваши ежедневные расходы и доходы, показывает статистику и каждый вечер присылает отчёт.\n\n🎁 Вам открыт <b>бесплатный период на {days} дн.</b>\n\nОткройте приложение или пишите прямо сюда:\n<code>25000 продукты</code> — расход\n<code>15k такси</code> — 15 000 сум\n<code>+5mln зарплата</code> — доход",
@@ -61,7 +75,7 @@ const T: Record<Lang, Record<string, string>> = {
     open_app: "📊 Открыть приложение",
     menu_button: "Учёт",
     help:
-      "<b>{bot}</b>\n\nБыстрый ввод:\n<code>25000 продукты</code>, <code>15k такси</code>, <code>+5mln зарплата</code>\n\n/today — отчёт за сегодня\n/week — за неделю\n/month — за месяц\n/report — вкл/выкл ежедневный отчёт\n/export — все записи в файле Excel (CSV)\n/pay — подписка и оплата\n/lang — сменить язык",
+      "<b>{bot}</b>\n\nБыстрый ввод:\n<code>25000 продукты</code>, <code>15k такси</code>, <code>+5mln зарплата</code>\n\n/today — отчёт за сегодня\n/week — за неделю\n/month — за месяц\n/report — вкл/выкл ежедневный отчёт\n/export — все записи в файле Excel (CSV)\n/pay — подписка и оплата\n/ref — пригласить друзей и получить подписку бесплатно\n/lang — сменить язык",
     saved: "{icon} <b>{amount}</b> — {emoji} {cat}{note}\n\nВсего расходов сегодня: {total}",
     undo: "↩️ Отменить",
     undone: "↩️ Отменено.",
@@ -101,6 +115,13 @@ const T: Record<Lang, Record<string, string>> = {
   },
   en: {
     cur: "UZS",
+    ref_line: "\n\n🤝 A friend invited you, so your free trial is <b>{days} days</b>.",
+    ref_joined: "🎉 <b>{name}</b> joined with your link! It counts once they pay.",
+    ref_progress: "💳 <b>{name}</b>, whom you invited, paid for a subscription! Count: <b>{p}/{need}</b>. {left} more paying friends and you get <b>{days} days</b> free.",
+    ref_reward: "🏆 Congrats! {need} of your friends paid — <b>{days} free days</b> added. Subscription until {date}.",
+    ref_info: "🤝 <b>Invite friends</b>\n\nFor every <b>{need}</b> friends who pay — <b>{days} days free</b>.\nYour friend also gets a <b>{trial}-day</b> free trial (instead of 7).\n\nInvited: <b>{invited}</b>, paid: <b>{paid}</b>\nNext bonus: <b>{prog}/{need}</b>\n\nYour link:\n{link}",
+    ref_share_btn: "📤 Send to friends",
+    ref_share_text: "I track my daily spending with this bot — really handy! Use the link for {trial} free days 👇",
     lang_set: "Language: English 🇬🇧",
     welcome_new:
       "Hello, {name}! 👋\n\n<b>{bot}</b> keeps track of your daily expenses and income, shows statistics and sends you a report every evening.\n\n🎁 You have a <b>{days}-day free trial</b>.\n\nOpen the app or type right here:\n<code>25000 food</code> — expense\n<code>15k taxi</code> — 15 000\n<code>+5mln salary</code> — income",
@@ -108,7 +129,7 @@ const T: Record<Lang, Record<string, string>> = {
     open_app: "📊 Open app",
     menu_button: "Finance",
     help:
-      "<b>{bot}</b>\n\nQuick entry:\n<code>25000 food</code>, <code>15k taxi</code>, <code>+5mln salary</code>\n\n/today — today's report\n/week — this week\n/month — this month\n/report — turn the daily report on/off\n/export — all records as an Excel (CSV) file\n/pay — subscription and payment\n/lang — change language",
+      "<b>{bot}</b>\n\nQuick entry:\n<code>25000 food</code>, <code>15k taxi</code>, <code>+5mln salary</code>\n\n/today — today's report\n/week — this week\n/month — this month\n/report — turn the daily report on/off\n/export — all records as an Excel (CSV) file\n/pay — subscription and payment\n/ref — invite friends, get free days\n/lang — change language",
     saved: "{icon} <b>{amount}</b> — {emoji} {cat}{note}\n\nSpent today: {total}",
     undo: "↩️ Undo",
     undone: "↩️ Undone.",
@@ -159,13 +180,14 @@ export const dmy = (iso: string) => {
   return `${d[2]}.${d[1]}.${d[0]}`;
 };
 
-export const LANG_KEYBOARD = {
+export const langKeyboard = (ref?: number | null) => ({
   inline_keyboard: [[
-    { text: "🇺🇿 O'zbekcha", callback_data: "lang:uz" },
-    { text: "🇷🇺 Русский", callback_data: "lang:ru" },
-    { text: "🇬🇧 English", callback_data: "lang:en" },
+    { text: "🇺🇿 O'zbekcha", callback_data: `lang:uz${ref ? ":" + ref : ""}` },
+    { text: "🇷🇺 Русский", callback_data: `lang:ru${ref ? ":" + ref : ""}` },
+    { text: "🇬🇧 English", callback_data: `lang:en${ref ? ":" + ref : ""}` },
   ]],
-};
+});
+export const LANG_KEYBOARD = langKeyboard();
 export const LANG_PROMPT = "🇺🇿 Tilni tanlang\n🇷🇺 Выберите язык\n🇬🇧 Choose a language";
 
 export function appKeyboard(lang: Lang, withPay = false) {
@@ -247,3 +269,43 @@ export async function sendExport(tgId: number, lang: Lang) {
   return sendDocument(tgId, `finance_${today}.csv`, csv, t(lang, "export_cap", { n: rows.length }));
 }
 
+
+// ---------- Referal ----------
+export async function refLink(tgId: number) {
+  const u = await getBotUsername();
+  return u ? `https://t.me/${u}?start=ref_${tgId}` : "";
+}
+export async function refInfo(tgId: number) {
+  // deno-lint-ignore no-explicit-any
+  const r: any = await rpc("fx_ref_info", { p_tg_id: tgId });
+  return { ...r, link: await refLink(tgId), app_link: (await getBotUsername()) ? `https://t.me/${await getBotUsername()}?startapp=ref_${tgId}` : "" };
+}
+export function shareUrl(link: string, lang: Lang, trial: number) {
+  return `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(t(lang, "ref_share_text", { trial }))}`;
+}
+export async function sendRefInfo(tgId: number, lang: Lang) {
+  const r = await refInfo(tgId);
+  return sendMessage(tgId, t(lang, "ref_info", { ...r, prog: Number(r.paid) % Number(r.need), link: r.link }), {
+    reply_markup: r.link ? { inline_keyboard: [[{ text: t(lang, "ref_share_btn"), url: shareUrl(r.link, lang, r.trial) }]] } : undefined,
+  });
+}
+// To'lov tasdiqlanganda taklif qilganga xabar
+// deno-lint-ignore no-explicit-any
+export async function notifyRef(ref: any) {
+  if (!ref) return;
+  const lang = asLang(ref.lang);
+  const name = esc(ref.friend || "—");
+  if (ref.rewarded) {
+    await sendMessage(ref.tg_id, t(lang, "ref_reward", { need: ref.need, days: ref.days, date: dmy(ref.user?.sub?.until ?? "") }), { reply_markup: appKeyboard(lang) });
+  } else {
+    const p = Number(ref.paid) % Number(ref.need);
+    await sendMessage(ref.tg_id, t(lang, "ref_progress", { name, p, need: ref.need, left: Number(ref.need) - p, days: ref.days }));
+  }
+}
+// Yangi do'st havola orqali qo'shilganda
+// deno-lint-ignore no-explicit-any
+export async function notifyJoined(user: any) {
+  if (!user?.referred_by) return;
+  const ref = await rpc("fx_get_user", { p_tg_id: user.referred_by });
+  if (ref) await sendMessage(ref.tg_id, t(asLang(ref.lang), "ref_joined", { name: esc(user.first_name || "—") }));
+}
