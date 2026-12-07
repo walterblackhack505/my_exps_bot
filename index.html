@@ -4,155 +4,229 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Daily Finance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="config.js"></script>
 <style>
   :root {
-    --bg: var(--tg-theme-secondary-bg-color, #f2f3f7);
-    --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
-    --text: var(--tg-theme-text-color, #0f172a);
-    --hint: var(--tg-theme-hint-color, #8a94a6);
-    --accent: var(--tg-theme-button-color, #2f80ed);
-    --accent-text: var(--tg-theme-button-text-color, #ffffff);
-    --red: #e5484d; --green: #12a150; --amber: #d97706;
-    --line: color-mix(in srgb, var(--hint) 22%, transparent);
-    --radius: 16px;
+    --canvas: #F4F2FB;
+    --card: #FFFFFF;
+    --ink: #1B1340;
+    --hint: #7C7699;
+    --line: #E9E5F6;
+    --soft: #EFEBFD;
+    --violet: #6C3BFF;
+    --pink: #FF4FA3;
+    --amber: #FFB547;
+    --red: #FF5470;
+    --green: #13C29A;
+    --grad: linear-gradient(135deg, #6C3BFF 0%, #B44BF0 45%, #FF4FA3 75%, #FFB547 110%);
+    --grad-btn: linear-gradient(135deg, #6C3BFF, #FF4FA3);
+    --shadow: 0 10px 30px -12px rgba(76, 40, 180, .28);
+    --display: "Unbounded", "Manrope", system-ui, sans-serif;
+    --body: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color-scheme: light;
+  }
+  :root[data-theme=dark] {
+    --canvas: #120E24; --card: #1E1838; --ink: #F1EEFF; --hint: #9D96BD; --line: #2C2550; --soft: #2A2250;
+    --shadow: 0 10px 30px -12px rgba(0, 0, 0, .6);
+    color-scheme: dark;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); min-height: 100vh; }
+  html, body { margin: 0; background: var(--canvas); color: var(--ink); font: 500 15px/1.45 var(--body); }
+  body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); min-height: 100vh; }
   button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
-  input, select, textarea { font: inherit; color: var(--text); }
-  .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px 0; }
-  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+  input, select, textarea { font: inherit; color: var(--ink); }
+  a { color: var(--violet); }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 16px 16px 0; }
+  .card { background: var(--card); border-radius: 22px; padding: 16px; margin-bottom: 12px; }
   .muted { color: var(--hint); font-size: 13px; }
   .row { display: flex; align-items: center; gap: 10px; }
   .between { justify-content: space-between; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--hint); margin: 18px 4px 8px; font-weight: 600; }
+  h2 { font: 700 17px/1.2 var(--display); margin: 22px 2px 10px; letter-spacing: -.01em; }
   .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .exp { color: var(--red); } .inc { color: var(--green); }
 
-  .hero { background: var(--accent); color: var(--accent-text); }
-  .hero .muted { color: color-mix(in srgb, var(--accent-text) 75%, transparent); }
-  .hero .big { font-size: 32px; font-weight: 700; margin: 4px 0 12px; letter-spacing: -.02em; }
-  .hero .split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .hero .pill { background: color-mix(in srgb, var(--accent-text) 16%, transparent); border-radius: 12px; padding: 10px 12px; }
-  .hero .pill b { display: block; font-size: 16px; }
-  .budget { margin-top: 12px; }
-  .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 6px; }
-  .hero .bar { background: color-mix(in srgb, var(--accent-text) 22%, transparent); }
-  .bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent-text); transition: width .4s; }
-  .bar i.over { background: #ffb4b4; }
-  .subline { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; padding: 10px 14px; border-radius: 12px; margin-bottom: 12px; background: var(--card); }
-  .subline.warn { background: color-mix(in srgb, var(--amber) 14%, var(--card)); }
-  .subline button { color: var(--accent); font-weight: 600; font-size: 13px; }
+  /* ---------- Bosh sahifa ---------- */
+  .top { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px 14px; gap: 10px; }
+  .top .hi { font: 700 20px/1.15 var(--display); letter-spacing: -.02em; }
+  .top .hi small { display: block; font: 500 13px var(--body); color: var(--hint); margin-bottom: 2px; letter-spacing: 0; }
+  .chip-sub { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 99px; background: var(--card); font-size: 13px; font-weight: 700; box-shadow: var(--shadow); }
+  .chip-sub.warn { background: #FFF1D6; color: #8A5A00; }
+  :root[data-theme=dark] .chip-sub.warn { background: #3A2C10; color: #FFC970; }
 
-  .day-head { display: flex; justify-content: space-between; padding: 10px 4px 6px; font-size: 13px; color: var(--hint); font-weight: 600; }
-  .tx { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .hero { position: relative; overflow: hidden; background: var(--grad); color: #fff; border-radius: 28px; padding: 20px 20px 16px; box-shadow: 0 18px 40px -16px rgba(108, 59, 255, .6); }
+  .hero::after { content: ""; position: absolute; width: 220px; height: 220px; right: -70px; top: -90px; border-radius: 50%; background: rgba(255,255,255,.14); }
+  .hero .lbl { font-size: 14px; font-weight: 600; opacity: .85; position: relative; z-index: 1; }
+  .hero .big { position: relative; z-index: 1; font: 800 40px/1.05 var(--display); letter-spacing: -.035em; margin: 6px 0 16px; }
+  .hero .big span { font: 700 16px var(--body); opacity: .85; letter-spacing: 0; margin-left: 4px; }
+  .week { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 74px; }
+  .week div { display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+  .week i { display: block; width: 100%; max-width: 26px; border-radius: 8px; background: rgba(255,255,255,.38); min-height: 4px; }
+  .week .on i { background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .week small { font-size: 11px; font-weight: 700; opacity: .75; }
+  .week .on small { opacity: 1; }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+  .tile { background: var(--card); border-radius: 22px; padding: 14px; }
+  .tile .ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 17px; margin-bottom: 10px; }
+  .tile b { display: block; font: 700 18px/1.1 var(--display); letter-spacing: -.02em; margin-top: 3px; }
+
+  .budget { background: var(--card); border-radius: 22px; padding: 16px; margin-bottom: 12px; }
+  .bar { height: 12px; border-radius: 99px; background: var(--soft); overflow: hidden; margin: 10px 0 8px; }
+  .bar i { display: block; height: 100%; border-radius: 99px; background: var(--grad-btn); transition: width .5s; }
+  .bar i.over { background: var(--red); }
+
+  .quick-cats { display: flex; gap: 10px; overflow-x: auto; padding: 2px 16px 6px; margin: 0 -16px; scrollbar-width: none; }
+  .quick-cats::-webkit-scrollbar { display: none; }
+  .qc { flex: none; width: 78px; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; text-align: center; line-height: 1.2; }
+  .qc .sq { width: 62px; height: 62px; border-radius: 20px; display: grid; place-items: center; font-size: 28px; transition: transform .12s; }
+  .qc:active .sq { transform: scale(.92); }
+
+  .day-head { display: flex; justify-content: space-between; padding: 12px 4px 7px; font-size: 13px; color: var(--hint); font-weight: 700; }
+  .list { background: var(--card); border-radius: 22px; padding: 4px 14px; }
+  .tx { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
   .tx:last-child { border-bottom: 0; }
-  .ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex: none; }
+  .ico { width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; font-size: 21px; flex: none; }
   .tx .mid { flex: 1; min-width: 0; }
-  .tx .mid div:first-child { font-weight: 600; }
+  .tx .mid div:first-child { font-weight: 700; }
   .tx .mid .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .empty { text-align: center; color: var(--hint); padding: 28px 10px; }
-  .empty .e { font-size: 40px; margin-bottom: 6px; }
+  .tx .amt { font-weight: 800; }
+  .empty { text-align: center; color: var(--hint); padding: 30px 14px; background: var(--card); border-radius: 22px; }
+  .empty .e { font-size: 44px; margin-bottom: 8px; }
 
-  nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); display: flex; justify-content: space-around; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); z-index: 5; }
-  nav button { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--hint); padding: 4px 6px; min-width: 56px; }
-  nav button span { font-size: 21px; line-height: 1.2; filter: grayscale(1); opacity: .7; }
-  nav button.on { color: var(--accent); }
-  nav button.on span { filter: none; opacity: 1; }
-  nav .add { background: var(--accent); color: var(--accent-text); width: 54px; height: 54px; min-width: 0; border-radius: 50%; margin-top: -24px; font-size: 30px; justify-content: center; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
+  /* ---------- Pastki menyu ---------- */
+  nav { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 536px; margin: 0 auto; background: var(--card); border-radius: 26px; display: flex; justify-content: space-around; align-items: center; padding: 8px 6px; z-index: 5; box-shadow: 0 12px 34px -10px rgba(40, 20, 110, .35); }
+  nav button { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: var(--hint); padding: 4px 6px; min-width: 56px; border-radius: 14px; }
+  nav button span { font-size: 21px; line-height: 1.15; filter: grayscale(1); opacity: .55; transition: .15s; }
+  nav button.on { color: var(--violet); }
+  :root[data-theme=dark] nav button.on { color: #B9A2FF; }
+  nav button.on span { filter: none; opacity: 1; transform: translateY(-1px); }
+  nav .add { background: var(--grad-btn); color: #fff; width: 58px; height: 58px; min-width: 0; border-radius: 20px; margin-top: -30px; font-size: 32px; font-weight: 400; justify-content: center; box-shadow: 0 10px 24px -6px rgba(180, 60, 220, .65); }
 
-  .seg { display: flex; background: var(--line); border-radius: 12px; padding: 3px; gap: 3px; }
-  .seg button { flex: 1; padding: 8px 4px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--hint); }
-  .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .seg.type button.on[data-v=expense] { color: var(--red); }
-  .seg.type button.on[data-v=income] { color: var(--green); }
-  .nav-period { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 4px; }
-  .nav-period button { width: 36px; height: 36px; border-radius: 10px; background: var(--card); font-size: 18px; }
-  .nav-period button:disabled { opacity: .35; }
-  .nav-period b { font-size: 16px; }
+  /* ---------- Segment / tugmalar ---------- */
+  .seg { display: flex; background: var(--soft); border-radius: 16px; padding: 4px; gap: 4px; }
+  .seg button { flex: 1; padding: 9px 4px; border-radius: 12px; font-size: 14px; font-weight: 700; color: var(--hint); }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 2px 8px rgba(40, 20, 110, .1); }
+  .seg.type button.on[data-v=expense] { background: var(--red); color: #fff; }
+  .seg.type button.on[data-v=income] { background: var(--green); color: #fff; }
+  .pills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .pills::-webkit-scrollbar { display: none; }
+  .pills button { flex: none; padding: 9px 16px; border-radius: 99px; background: var(--card); font-weight: 700; font-size: 14px; color: var(--hint); }
+  .pills button.on { background: var(--ink); color: var(--canvas); }
+  .nav-period { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 10px; }
+  .nav-period button { width: 40px; height: 40px; border-radius: 14px; background: var(--card); font-size: 20px; font-weight: 700; }
+  .nav-period button:disabled { opacity: .3; }
+  .nav-period b { font: 700 17px var(--display); letter-spacing: -.01em; }
 
-  .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .totals .card { margin: 0; padding: 12px; }
-  .totals b { display: block; font-size: 15px; margin-top: 2px; }
+  /* ---------- Statistika ---------- */
+  .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .totals .t { border-radius: 20px; padding: 12px; }
+  .totals .t span { font-size: 12px; font-weight: 700; opacity: .8; }
+  .totals .t b { display: block; font: 700 15px/1.2 var(--display); letter-spacing: -.02em; margin-top: 4px; }
+  .t-exp { background: #FFE4E9; color: #B3163A; }
+  .t-inc { background: #D7F7EE; color: #08795F; }
+  .t-bal { background: #EAE3FF; color: #4B22C9; }
+  :root[data-theme=dark] .t-exp { background: #3A1A28; color: #FF8DA2; }
+  :root[data-theme=dark] .t-inc { background: #10332B; color: #5BE3BE; }
+  :root[data-theme=dark] .t-bal { background: #2A2255; color: #B9A2FF; }
   .donut-wrap { display: flex; align-items: center; gap: 16px; }
   .donut-wrap svg { flex: none; }
-  .legend { flex: 1; min-width: 0; font-size: 13px; }
-  .legend div { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
-  .legend i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .legend { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; }
+  .legend div { display: flex; align-items: center; gap: 7px; margin: 6px 0; }
+  .legend i { width: 10px; height: 10px; border-radius: 4px; flex: none; }
   .legend span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .catrow { display: flex; align-items: center; gap: 12px; padding: 9px 0; width: 100%; text-align: left; }
+  .catrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; width: 100%; text-align: left; }
   .catrow .mid { flex: 1; min-width: 0; }
-  .catrow .bar { height: 6px; }
+  .catrow .bar { height: 8px; margin: 7px 0 5px; }
   .catrow .bar i { background: var(--c); }
   .chart svg { width: 100%; height: auto; display: block; }
-  .insight { display: flex; gap: 10px; padding: 8px 0; font-size: 14px; }
+  .insights { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .ins { background: var(--card); border-radius: 20px; padding: 14px; font-size: 13px; line-height: 1.35; }
+  .ins .e { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 17px; margin-bottom: 8px; }
+  .ins b { font-weight: 800; }
 
-  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
+  /* ---------- Pastdan chiquvchi oyna ---------- */
+  .backdrop { position: fixed; inset: 0; background: rgba(20, 10, 50, .45); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
   .backdrop.on { opacity: 1; pointer-events: auto; }
-  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 92vh; overflow-y: auto; background: var(--bg); border-radius: 20px 20px 0 0; padding: 10px 14px calc(16px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s ease; z-index: 11; max-width: 560px; margin: 0 auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 94vh; overflow-y: auto; background: var(--canvas); border-radius: 28px 28px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .28s cubic-bezier(.2, .8, .2, 1); z-index: 11; max-width: 560px; margin: 0 auto; }
   .sheet.on { transform: none; }
-  .grab { width: 38px; height: 5px; border-radius: 9px; background: var(--line); margin: 0 auto 12px; }
-  .amount { width: 100%; border: 0; background: transparent; font-size: 40px; font-weight: 700; text-align: center; outline: none; padding: 8px 0 0; letter-spacing: -.02em; }
-  .amount-cur { text-align: center; color: var(--hint); margin-bottom: 10px; }
-  .quick { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
-  .quick button { background: var(--card); border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
-  .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
-  .cats button { background: var(--card); border-radius: 14px; padding: 10px 4px 8px; font-size: 11.5px; line-height: 1.2; border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 74px; word-break: break-word; }
+  .grab { width: 40px; height: 5px; border-radius: 9px; background: var(--line); margin: 0 auto 14px; }
+  .sheet h3 { font: 700 18px var(--display); text-align: center; margin: 0 0 14px; }
+  .amount-box { text-align: center; padding: 14px 0 6px; }
+  .amount { font: 800 44px/1.05 var(--display); letter-spacing: -.04em; min-height: 46px; word-break: break-all; }
+  .amount.zero { opacity: .25; }
+  .amount-cur { color: var(--hint); font-weight: 700; margin-top: 4px; }
+  .cats { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: 76px; gap: 8px; overflow-x: auto; padding: 4px 16px 8px; margin: 8px -16px 6px; scrollbar-width: none; }
+  .cats::-webkit-scrollbar { display: none; }
+  .cats button { border-radius: 18px; padding: 9px 4px 8px; font-size: 11.5px; font-weight: 700; line-height: 1.15; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 74px; word-break: break-word; border: 2px solid transparent; background: var(--card); }
   .cats button .em { font-size: 24px; }
-  .cats button.on { border-color: var(--accent); }
-  .field { background: var(--card); border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 0 12px; margin-bottom: 8px; }
-  .field input, .field select, .field textarea { flex: 1; border: 0; background: transparent; padding: 13px 0; outline: none; min-width: 0; resize: vertical; }
-  .btn { width: 100%; background: var(--accent); color: var(--accent-text); border-radius: 12px; padding: 14px; font-weight: 600; font-size: 16px; margin-top: 6px; }
+  .cats button.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, var(--card)); }
+  .meta { display: grid; grid-template-columns: 1fr 166px; gap: 8px; margin-bottom: 10px; }
+  .meta input[type=date] { width: 100%; font-size: 13.5px; }
+  .meta .field:last-child { padding: 0 8px 0 10px; gap: 4px; }
+  .field { background: var(--card); border-radius: 16px; display: flex; align-items: center; gap: 8px; padding: 0 12px; margin-bottom: 8px; }
+  .meta .field { margin: 0; min-width: 0; overflow: hidden; }
+  .field input, .field select, .field textarea { flex: 1; border: 0; background: transparent; padding: 13px 0; outline: none; min-width: 0; resize: vertical; font-weight: 600; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .keypad button { height: 54px; border-radius: 16px; background: var(--card); font: 700 22px var(--display); transition: transform .08s, background .1s; }
+  .keypad button:active { transform: scale(.95); background: var(--soft); }
+  .btn { width: 100%; background: var(--grad-btn); color: #fff; border-radius: 18px; padding: 16px; font-weight: 800; font-size: 16px; margin-top: 6px; box-shadow: 0 10px 24px -10px rgba(180, 60, 220, .7); }
   .btn:disabled { opacity: .6; }
-  .btn.ghost { background: var(--card); color: var(--red); }
-  .btn.sec { background: var(--card); color: var(--accent); }
-  .btn.sm { width: auto; padding: 8px 12px; font-size: 13px; margin: 0; border-radius: 10px; }
+  .btn.ghost { background: var(--card); color: var(--red); box-shadow: none; }
+  .btn.sec { background: var(--card); color: var(--violet); box-shadow: none; }
+  :root[data-theme=dark] .btn.sec { color: #B9A2FF; }
+  .btn.sm { width: auto; padding: 8px 12px; font-size: 13px; margin: 0; border-radius: 12px; box-shadow: none; }
   .emojis { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 6px 0 10px; }
-  .emojis button { font-size: 22px; padding: 6px 0; border-radius: 10px; }
-  .emojis button.on { background: var(--card); outline: 2px solid var(--accent); }
+  .emojis button { font-size: 22px; padding: 6px 0; border-radius: 12px; }
+  .emojis button.on { background: var(--card); outline: 2px solid var(--violet); }
   .colors { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .colors button { width: 30px; height: 30px; border-radius: 50%; }
-  .colors button.on { outline: 3px solid var(--text); outline-offset: 2px; }
+  .colors button { width: 32px; height: 32px; border-radius: 50%; }
+  .colors button.on { outline: 3px solid var(--ink); outline-offset: 2px; }
 
+  /* ---------- Sozlamalar ---------- */
   .set { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); gap: 12px; }
   .set:last-child { border-bottom: 0; }
-  .switch { width: 50px; height: 30px; border-radius: 99px; background: var(--line); position: relative; flex: none; transition: background .2s; }
-  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s; }
+  .switch { width: 52px; height: 32px; border-radius: 99px; background: var(--line); position: relative; flex: none; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); transition: transform .2s; }
   .switch.on { background: var(--green); }
   .switch.on::after { transform: translateX(20px); }
-  .set input, .set select { border: 0; background: var(--bg); border-radius: 10px; padding: 8px 10px; width: 150px; text-align: right; outline: none; }
-  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0; background: var(--text); color: var(--card); padding: 10px 16px; border-radius: 12px; font-size: 14px; transition: .25s; z-index: 20; max-width: 90vw; pointer-events: none; }
+  .set input, .set select { border: 0; background: var(--canvas); border-radius: 12px; padding: 9px 11px; width: 150px; text-align: right; outline: none; font-weight: 600; }
+  .toast { position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0; background: var(--ink); color: var(--canvas); padding: 11px 18px; border-radius: 16px; font-size: 14px; font-weight: 700; transition: .25s; z-index: 20; max-width: 90vw; pointer-events: none; }
   .toast.on { transform: translate(-50%, 0); opacity: 1; }
   .hidden { display: none !important; }
-  .loading { text-align: center; padding: 80px 0; color: var(--hint); }
+  .loading { text-align: center; padding: 90px 0; color: var(--hint); }
 
-  /* Paywall */
-  .paywall { text-align: center; padding-top: 24px; }
-  .paywall .e { font-size: 56px; }
-  .paywall h1 { font-size: 22px; margin: 8px 0 6px; }
-  .price { font-size: 34px; font-weight: 800; margin: 8px 0 2px; letter-spacing: -.02em; }
-  .cardbox { background: var(--card); border-radius: 16px; padding: 16px; margin: 16px 0 10px; text-align: left; }
-  .seg.adm button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; font-size: 18px; }
-  .seg.adm small { font-size: 11px; }
-  .cardnum { white-space: nowrap; font-size: 19px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
-  .steps { text-align: left; font-size: 14px; margin: 14px 4px; padding-left: 20px; }
-  .steps li { margin: 6px 0; }
+  /* ---------- To'lov oynasi ---------- */
+  .paywall { text-align: center; padding-top: 18px; }
+  .paywall .e { width: 84px; height: 84px; border-radius: 28px; margin: 0 auto; display: grid; place-items: center; font-size: 42px; background: var(--grad); box-shadow: 0 16px 34px -14px rgba(108, 59, 255, .7); }
+  .paywall h1 { font: 800 22px/1.2 var(--display); letter-spacing: -.02em; margin: 18px 0 6px; }
+  .price { font: 800 36px var(--display); margin: 14px 0 2px; letter-spacing: -.035em; }
+  .cardbox { position: relative; overflow: hidden; background: linear-gradient(135deg, #1B1340, #4B22C9); color: #fff; border-radius: 24px; padding: 18px; margin: 16px 0 10px; text-align: left; }
+  .cardbox::after { content: ""; position: absolute; width: 160px; height: 160px; right: -50px; bottom: -70px; border-radius: 50%; background: rgba(255, 79, 163, .35); }
+  .cardbox .muted { color: rgba(255,255,255,.7); }
+  .cardnum { white-space: nowrap; font: 700 19px var(--display); letter-spacing: .04em; position: relative; z-index: 1; }
+  .cardbox .btn.sm { background: rgba(255,255,255,.18); color: #fff; position: relative; z-index: 1; }
+  .steps { text-align: left; font-size: 14px; margin: 14px 4px; padding-left: 20px; font-weight: 600; }
+  .steps li { margin: 7px 0; }
 
-  /* Admin */
+  /* ---------- Admin ---------- */
   .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .kpis .card { margin: 0; padding: 12px; }
-  .kpis b { display: block; font-size: 20px; margin-top: 2px; }
-  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
-  .b-paid { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
-  .b-trial { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
-  .b-expired { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
-  .urow { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .kpis .card { margin: 0; padding: 14px; }
+  .kpis b { display: block; font: 700 20px var(--display); margin-top: 4px; letter-spacing: -.02em; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px; }
+  .b-paid { background: #D7F7EE; color: #08795F; }
+  .b-trial { background: #EAE3FF; color: #4B22C9; }
+  .b-expired { background: #FFE4E9; color: #B3163A; }
+  .urow { padding: 11px 0; border-bottom: 1px solid var(--line); }
   .urow:last-child { border-bottom: 0; }
   .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-  .demo-flag { position: fixed; top: 6px; right: 6px; background: var(--amber); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; z-index: 30; }
+  .seg.adm button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 2px; font-size: 18px; }
+  .seg.adm small { font-size: 11px; }
+  .demo-flag { position: fixed; top: 6px; right: 6px; background: var(--amber); color: #3A2600; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px; z-index: 30; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -167,7 +241,10 @@
 'use strict';
 const tg = window.Telegram?.WebApp;
 tg?.ready(); tg?.expand();
-try { tg?.setHeaderColor?.('secondary_bg_color'); tg?.setBackgroundColor?.('secondary_bg_color'); } catch {}
+// Mavzu: Telegram qorong'i bo'lsa — ilova ham qorong'i
+const DARK = tg?.colorScheme ? tg.colorScheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+if (DARK || new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+try { const bg = document.documentElement.dataset.theme === 'dark' ? '#120E24' : '#F4F2FB'; tg?.setHeaderColor?.(bg); tg?.setBackgroundColor?.(bg); tg?.setBottomBarColor?.(bg); } catch {}
 const CFG = window.APP_CONFIG || {};
 const DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
 const QS = new URLSearchParams(location.search);
@@ -175,7 +252,7 @@ const QS = new URLSearchParams(location.search);
 // ================= Tarjimalar =================
 const I18N = {
   uz: {
-    hello: 'Salom', today_exp: 'Bugungi xarajat', month_exp: '{m} xarajati', avg_day: "O'rtacha / kun", cur: "so'm",
+    hello: 'Salom', quick_add: "Tez qo'shish", avg_short: "o'rtacha", today_exp: 'Bugungi xarajat', month_exp: '{m} xarajati', avg_day: "O'rtacha / kun", cur: "so'm",
     budget_line: 'Oylik byudjet: {a} / {b}', per_day: "Kuniga ~{n} so'm sarflash mumkin", over: "Byudjetdan {n} so'm oshdi",
     month_inc: '💰 Oy daromadi', recent: "So'nggi yozuvlar", empty_tx: "Hali yozuv yo'q.<br>Pastdagi <b>+</b> tugmasi bilan birinchi xarajatni kiriting.",
     t_home: 'Asosiy', t_stats: 'Statistika', t_cats: 'Kategoriya', t_set: 'Sozlama', t_admin: 'Admin',
@@ -200,7 +277,7 @@ const I18N = {
     mon: ['yan','fev','mar','apr','may','iyn','iyl','avg','sen','okt','noy','dek'], wd: ['Dush','Sesh','Chor','Pay','Jum','Shan','Yak'],
   },
   ru: {
-    hello: 'Привет', today_exp: 'Расходы сегодня', month_exp: 'Расходы за {m}', avg_day: 'В среднем / день', cur: 'сум',
+    hello: 'Привет', quick_add: 'Быстро добавить', avg_short: 'среднее', today_exp: 'Расходы сегодня', month_exp: 'Расходы за {m}', avg_day: 'В среднем / день', cur: 'сум',
     budget_line: 'Бюджет на месяц: {a} / {b}', per_day: 'Можно тратить ~{n} сум в день', over: 'Бюджет превышен на {n} сум',
     month_inc: '💰 Доход за месяц', recent: 'Последние записи', empty_tx: 'Записей пока нет.<br>Нажмите <b>+</b> внизу, чтобы добавить первый расход.',
     t_home: 'Главная', t_stats: 'Статистика', t_cats: 'Категории', t_set: 'Настройки', t_admin: 'Админ',
@@ -225,7 +302,7 @@ const I18N = {
     mon: ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'], wd: ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],
   },
   en: {
-    hello: 'Hi', today_exp: 'Spent today', month_exp: '{m} spending', avg_day: 'Average / day', cur: 'UZS',
+    hello: 'Hi', quick_add: 'Quick add', avg_short: 'avg', today_exp: 'Spent today', month_exp: '{m} spending', avg_day: 'Average / day', cur: 'UZS',
     budget_line: 'Monthly budget: {a} / {b}', per_day: 'You can spend ~{n} a day', over: 'Over budget by {n}',
     month_inc: '💰 Income this month', recent: 'Recent records', empty_tx: 'No records yet.<br>Tap <b>+</b> below to add your first expense.',
     t_home: 'Home', t_stats: 'Stats', t_cats: 'Categories', t_set: 'Settings', t_admin: 'Admin',
@@ -328,7 +405,7 @@ const active = () => S.user?.sub?.active || S.isAdmin;
 function renderNav() {
   const tabs = [['home', '🏠'], ['stats', '📊'], ['add'], ['cats', '🗂'], [S.isAdmin ? 'admin' : 'settings', S.isAdmin ? '👑' : '⚙️']];
   $('#nav').innerHTML = tabs.map(([k, e]) => k === 'add'
-    ? `<button class="add" data-tab="add">+</button>`
+    ? `<button class="add" data-tab="add" aria-label="${L('add')}">+</button>`
     : `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><span>${e}</span>${L({ home: 't_home', stats: 't_stats', cats: 't_cats', settings: 't_set', admin: 't_admin' }[k])}</button>`).join('');
   $('#nav').classList.toggle('hidden', !active());
 }
@@ -341,27 +418,35 @@ function render() {
   if (S.tab === 'admin') afterAdmin();
 }
 
-function subLine() {
+// Obuna holati: kichik tugma (bosilsa to'lov oynasi ochiladi)
+function subChip() {
   const s = S.user.sub;
   if (S.isAdmin && !s.active) return '';
   const warn = s.kind === 'trial' || s.days_left <= 3;
   const txt = s.kind === 'paid' ? L('s_paid', { d: dmy(s.until) }) : L('s_trial', { n: s.days_left });
-  return `<div class="subline ${warn ? 'warn' : ''}"><span>${txt}</span><button onclick="openPay()">${s.kind === 'paid' ? L('extend') : L('pay')}</button></div>`;
+  return `<button class="chip-sub ${warn ? 'warn' : ''}" onclick="openPay()">${txt}</button>`;
+}
+// Sozlamalar sahifasi uchun to'liq qator
+function subLine() {
+  const s = S.user.sub;
+  if (S.isAdmin && !s.active) return '';
+  return `<div class="card row between"><span style="font-weight:700">${s.kind === 'paid' ? L('s_paid', { d: dmy(s.until) }) : L('s_trial', { n: s.days_left })}</span>
+    <button class="btn sm" onclick="openPay()">${s.kind === 'paid' ? L('extend') : L('pay')}</button></div>`;
 }
 
 function txListHtml(list, limit) {
-  if (!list.length) return `<div class="card empty"><div class="e">🧾</div>${L('empty_tx')}</div>`;
+  if (!list.length) return `<div class="empty"><div class="e">🧾</div>${L('empty_tx')}</div>`;
   const groups = new Map();
   for (const t of list.slice(0, limit || list.length)) { if (!groups.has(t.date)) groups.set(t.date, []); groups.get(t.date).push(t); }
   let h = '';
   for (const [date, items] of groups) {
     const e = sum(items, 'expense'), i = sum(items, 'income');
-    h += `<div class="day-head"><span>${dayLabel(date)}</span><span class="num">${e ? '−' + fmt(e) : ''}${e && i ? ' · ' : ''}${i ? '+' + fmt(i) : ''}</span></div><div class="card" style="padding:4px 16px">`;
+    h += `<div class="day-head"><span>${dayLabel(date)}</span><span class="num">${e ? '−' + fmt(e) : ''}${e && i ? '   ' : ''}${i ? '+' + fmt(i) : ''}</span></div><div class="list">`;
     for (const t of items) {
       const c = catById(t.category_id);
-      h += `<div class="tx" onclick="openTx(${t.id})"><div class="ico" style="background:${c.color}22">${c.emoji}</div>
+      h += `<div class="tx" onclick="openTx(${t.id})"><div class="ico" style="background:${c.color}26">${c.emoji}</div>
         <div class="mid"><div>${esc(c.name)}</div><div class="muted">${t.note ? esc(t.note) : (t.type === 'income' ? L('income') : L('expense'))}</div></div>
-        <div class="num ${t.type === 'expense' ? 'exp' : 'inc'}" style="font-weight:600">${t.type === 'expense' ? '−' : '+'}${fmt(t.amount)}</div></div>`;
+        <div class="num amt ${t.type === 'expense' ? 'exp' : 'inc'}">${t.type === 'expense' ? '−' : '+'}${fmt(t.amount)}</div></div>`;
     }
     h += '</div>';
   }
@@ -374,29 +459,39 @@ function viewHome() {
   const te = sum(todayTx, 'expense'), me = sum(mTx, 'expense'), mi = sum(mTx, 'income');
   const days = Number(S.today.slice(8));
   const budget = Number(S.user.monthly_budget);
+  const name = tg?.initDataUnsafe?.user?.first_name || S.user.first_name || '';
+
+  // Oxirgi 7 kun ustunchalari
+  const week = Array.from({ length: 7 }, (_, i) => addDays(S.today, i - 6)).map((d) => ({ d, v: sum(inRange(d, d), 'expense') }));
+  const wmax = Math.max(1, ...week.map((w) => w.v));
+  const weekHtml = week.map((w) => `<div class="${w.d === S.today ? 'on' : ''}" title="${dayLabel(w.d)}: ${fmt(w.v)}">
+      <i style="height:${Math.max(6, Math.round(w.v / wmax * 54))}px"></i><small>${L('wd')[(D(w.d).getUTCDay() + 6) % 7].slice(0, 2)}</small></div>`).join('');
+
   let budgetHtml = '';
   if (budget > 0) {
     const pct = Math.min(100, Math.round(me / budget * 100));
     const daysLeft = Number(lastOfMonth(S.today).slice(8)) - days + 1;
     const left = budget - me;
-    budgetHtml = `<div class="budget"><div class="row between muted"><span>${L('budget_line', { a: fmt(me), b: fmt(budget) })}</span><span>${Math.round(me / budget * 100)}%</span></div>
+    budgetHtml = `<div class="budget">
+      <div class="row between"><b>${L('m_budget')}</b><span class="num" style="font-weight:800;color:${me > budget ? 'var(--red)' : 'var(--violet)'}">${Math.round(me / budget * 100)}%</span></div>
       <div class="bar"><i class="${me > budget ? 'over' : ''}" style="width:${pct}%"></i></div>
-      <div class="muted" style="margin-top:6px">${left >= 0 ? L('per_day', { n: fmt(left / daysLeft) }) : L('over', { n: fmt(-left) })}</div></div>`;
+      <div class="row between muted"><span>${left >= 0 ? L('per_day', { n: fmt(left / daysLeft) }) : L('over', { n: fmt(-left) })}</span><span class="num">${fmt(me)} / ${fmt(budget)}</span></div></div>`;
   }
-  const name = tg?.initDataUnsafe?.user?.first_name || S.user.first_name || '';
+  const quick = S.cats.filter((c) => c.type === 'expense').slice(0, 12);
   return `
-    <div class="muted" style="margin:2px 4px 10px">${L('hello')}${name ? ', ' + esc(name) : ''} 👋</div>
-    ${subLine()}
-    <div class="card hero">
-      <div class="muted">${L('today_exp')}</div>
-      <div class="big num">${fmt(te)} <span style="font-size:18px;font-weight:600">${L('cur')}</span></div>
-      <div class="split">
-        <div class="pill"><span class="muted">${L('month_exp', { m: L('months')[Number(S.today.slice(5, 7)) - 1] })}</span><b class="num">${fmt(me)}</b></div>
-        <div class="pill"><span class="muted">${L('avg_day')}</span><b class="num">${fmt(me / days)}</b></div>
-      </div>
-      ${budgetHtml}
+    <div class="top"><div class="hi"><small>${L('hello')}${name ? ', ' + esc(name) : ''} 👋</small>${L('months')[Number(S.today.slice(5, 7)) - 1]} ${S.today.slice(0, 4)}</div>${subChip()}</div>
+    <div class="hero">
+      <div class="lbl">${L('today_exp')}</div>
+      <div class="big num">${fmt(te)}<span>${L('cur')}</span></div>
+      <div class="week">${weekHtml}</div>
     </div>
-    ${mi ? `<div class="card row between"><span>${L('month_inc')}</span><b class="num inc">+${fmt(mi)}</b></div>` : ''}
+    <div class="tiles">
+      <div class="tile"><div class="ic" style="background:#FFE4E9">💸</div><span class="muted">${L('month_exp', { m: L('months')[Number(S.today.slice(5, 7)) - 1] })}</span><b class="num">${fmt(me)}</b></div>
+      <div class="tile"><div class="ic" style="background:#D7F7EE">${mi ? '💰' : '📅'}</div><span class="muted">${mi ? L('month_inc') : L('avg_day')}</span><b class="num">${mi ? '+' + fmt(mi) : fmt(me / days)}</b></div>
+    </div>
+    ${budgetHtml}
+    <h2>${L('quick_add')}</h2>
+    <div class="quick-cats">${quick.map((c) => `<button class="qc" onclick="openTx(null, ${c.id})"><div class="sq" style="background:${c.color}26">${c.emoji}</div>${esc(c.name)}</button>`).join('')}</div>
     <h2>${L('recent')}</h2>
     ${txListHtml(S.txs, 25)}`;
 }
@@ -410,7 +505,7 @@ function payBlock() {
     <div class="price num">${price} <span class="muted" style="font-size:15px;font-weight:500">${L('per_month')}</span></div>
     <div class="cardbox">
       <div class="muted">${L('card')}</div>
-      <div class="row between" style="margin-top:4px"><span class="cardnum">${esc(s.card_number)}</span><button class="btn sm sec" style="background:var(--bg);flex:none" onclick="copyCard()">📋</button></div>
+      <div class="row between" style="margin-top:4px"><span class="cardnum">${esc(s.card_number)}</span><button class="btn sm" style="flex:none" onclick="copyCard()" aria-label="copy">📋</button></div>
       ${s.card_holder ? `<div class="muted" style="margin-top:6px">👤 ${esc(s.card_holder)}</div>` : ''}
     </div>
     <ol class="steps"><li>${L('pw_s1', { p: '<b>' + price + '</b>' })}</li><li>${L('pw_s2')}</li><li>${L('pw_s3')}</li></ol>
@@ -448,32 +543,44 @@ function shiftPeriod(dir) {
   S.catFilter = null; haptic(); render();
 }
 function donut(parts, total) {
-  const R = 52, C = 2 * Math.PI * R;
+  const R = 54, C = 2 * Math.PI * R;
   let off = 0, segs = '';
-  if (!total) segs = `<circle r="${R}" cx="64" cy="64" fill="none" stroke="var(--line)" stroke-width="18"/>`;
+  if (!total) segs = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="var(--soft)" stroke-width="22"/>`;
   for (const p of parts) {
     const len = p.sum / total * C;
-    segs += `<circle r="${R}" cx="64" cy="64" fill="none" stroke="${p.cat.color}" stroke-width="18" stroke-dasharray="${Math.max(0, len - 1.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 64 64)"/>`;
+    segs += `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${p.cat.color}" stroke-width="22" stroke-dasharray="${Math.max(0, len - 2.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;
     off += len;
   }
   const big = total >= 1e6 ? (total / 1e6).toFixed(1).replace('.0', '') + ' ' + L('mln') : fmt(total);
-  return `<svg width="128" height="128" viewBox="0 0 128 128">${segs}
-    <text x="64" y="60" text-anchor="middle" font-size="11" fill="var(--hint)">${L('total')}</text>
-    <text x="64" y="78" text-anchor="middle" font-size="${big.length > 9 ? 12 : 15}" font-weight="700" fill="var(--text)">${big}</text></svg>`;
+  return `<svg width="140" height="140" viewBox="0 0 140 140">${segs}
+    <text x="70" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="var(--hint)">${L('total')}</text>
+    <text x="70" y="84" text-anchor="middle" font-family="Unbounded, Manrope, sans-serif" font-size="${big.length > 9 ? 12 : 15}" font-weight="800" fill="var(--ink)">${big}</text></svg>`;
 }
-function barChart(buckets, color) {
-  const W = 340, H = 150, pad = 18, n = buckets.length;
+// color: 'exp' | 'inc' (gradient) yoki istalgan CSS rang
+let _gid = 0;
+function barChart(buckets, color, withAvg) {
+  const W = 340, H = 160, pad = 20, n = buckets.length, id = 'g' + (++_gid);
   const max = Math.max(1, ...buckets.map((b) => b.v));
   const bw = (W - 8) / n;
+  const grads = { exp: ['#FF4FA3', '#FF5470'], inc: ['#13C29A', '#6C3BFF'] };
+  const fill = grads[color] ? `url(#${id})` : color;
   let bars = '', labels = '';
   const every = n > 16 ? 5 : n > 8 ? 2 : 1;
   buckets.forEach((b, i) => {
-    const h = b.v ? Math.max(3, (b.v / max) * (H - pad - 22)) : 0;
-    const x = 4 + i * bw + bw * 0.18;
-    bars += `<rect x="${x.toFixed(1)}" y="${(H - pad - h).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${color}" opacity="${b.hl ? 1 : 0.75}"><title>${b.label}: ${fmt(b.v)}</title></rect>`;
-    if (i % every === 0 || i === n - 1) labels += `<text x="${(4 + i * bw + bw / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="9.5" fill="var(--hint)">${b.label}</text>`;
+    const h = b.v ? Math.max(4, (b.v / max) * (H - pad - 24)) : 0;
+    const x = 4 + i * bw + bw * 0.16;
+    bars += `<rect x="${x.toFixed(1)}" y="${(H - pad - h).toFixed(1)}" width="${(bw * 0.68).toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(6, bw * 0.3).toFixed(1)}" fill="${fill}" opacity="${b.hl === false ? .55 : 1}"><title>${b.label}: ${fmt(b.v)}</title></rect>`;
+    if (i % every === 0 || i === n - 1) labels += `<text x="${(4 + i * bw + bw / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--hint)">${b.label}</text>`;
   });
-  return `<svg viewBox="0 0 ${W} ${H}"><text x="4" y="11" font-size="9.5" fill="var(--hint)">max ${fmt(max)}</text><line x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}" stroke="var(--line)"/>${bars}${labels}</svg>`;
+  let avg = '';
+  const nz = buckets.filter((b) => b.v);
+  if (withAvg && nz.length > 1) {
+    const a = nz.reduce((s, b) => s + b.v, 0) / nz.length;
+    const y = (H - pad - (a / max) * (H - pad - 24)).toFixed(1);
+    avg = `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="4 4"/><text x="${W - 2}" y="${y - 4}" text-anchor="end" font-size="10" font-weight="700" fill="var(--hint)">${L('avg_short')} ${fmt(a)}</text>`;
+  }
+  const defs = grads[color] ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${grads[color][0]}"/><stop offset="1" stop-color="${grads[color][1]}"/></linearGradient></defs>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}">${defs}<line x1="0" x2="${W}" y1="${H - pad}" y2="${H - pad}" stroke="var(--line)"/>${bars}${avg}${labels}</svg>`;
 }
 function viewStats() {
   const [from, to, label] = periodRange();
@@ -488,7 +595,7 @@ function viewStats() {
 
   let buckets = [];
   if (S.period === 'week' || S.period === 'month') {
-    for (let d = from; d <= to; d = addDays(d, 1)) buckets.push({ key: d, label: S.period === 'week' ? wd[(D(d).getUTCDay() + 6) % 7] : String(Number(d.slice(8))), v: 0, hl: d === S.today });
+    for (let d = from; d <= to; d = addDays(d, 1)) buckets.push({ key: d, label: S.period === 'week' ? wd[(D(d).getUTCDay() + 6) % 7] : String(Number(d.slice(8))), v: 0, hl: d <= S.today });
     const idx = new Map(buckets.map((b, i) => [b.key, i]));
     for (const t of typed) { const i = idx.get(t.date); if (i !== undefined) buckets[i].v += Number(t.amount); }
   } else if (S.period === 'year') {
@@ -500,48 +607,49 @@ function viewStats() {
     buckets = [...months.entries()].sort().slice(-12).map(([k, v]) => ({ key: k, label: mon[Number(k.slice(5)) - 1], v }));
   }
 
+  // Xulosa plitkalari
   const ins = [];
   if (typed.length && S.period !== 'day') {
     const first = S.period === 'all' ? S.txs[S.txs.length - 1].date : from;
     const end = to > S.today ? S.today : to;
     const span = end < first ? 1 : Math.round((D(end) - D(first)) / 864e5) + 1;
-    if (S.statType === 'expense') ins.push(['📅', L('ins_avg', { n: fmt(exp / span) })]);
+    if (S.statType === 'expense') ins.push(['📅', '#EAE3FF', L('ins_avg', { n: fmt(exp / span) })]);
     const mx = typed.reduce((a, t) => (Number(t.amount) > Number(a.amount) ? t : a));
-    ins.push(['🔝', L('ins_max', { n: fmt(mx.amount), c: esc(catById(mx.category_id).name), d: dayLabel(mx.date) })]);
+    ins.push(['🔝', '#FFE4E9', L('ins_max', { n: fmt(mx.amount), c: esc(catById(mx.category_id).name), d: dayLabel(mx.date) })]);
     if (buckets.length > 1 && S.period !== 'all') {
       const top = buckets.reduce((a, b) => (b.v > a.v ? b : a));
-      if (top.v) ins.push(['📈', L('ins_top', { d: S.period === 'year' ? L('months')[top.key] : dayLabel(top.key), n: fmt(top.v) })]);
+      if (top.v) ins.push(['📈', '#FFF1D6', L('ins_top', { d: S.period === 'year' ? L('months')[top.key] : dayLabel(top.key), n: fmt(top.v) })]);
     }
     if (S.period === 'month' || S.period === 'week') {
       const pf = S.period === 'month' ? addMonths(from, -1) : addDays(from, -7);
       const pt = S.period === 'month' ? lastOfMonth(pf) : addDays(pf, 6);
       const prev = sum(inRange(pf, pt), S.statType);
-      if (prev) { const ch = Math.round((total - prev) / prev * 100); ins.push([ch > 0 ? '⬆️' : '⬇️', L(S.period === 'month' ? 'ins_prev_m' : 'ins_prev_w', { p: (ch > 0 ? '+' : '') + ch + '%', n: fmt(prev) })]); }
+      if (prev) { const ch = Math.round((total - prev) / prev * 100); ins.push([ch > 0 ? '⬆️' : '⬇️', '#D7F7EE', L(S.period === 'month' ? 'ins_prev_m' : 'ins_prev_w', { p: (ch > 0 ? '+' : '') + ch + '%', n: fmt(prev) })]); }
     }
   }
   const filtered = S.catFilter ? typed.filter((t) => t.category_id === S.catFilter) : list;
   return `
-    <div class="seg" id="periodSeg">${['day','week','month','year','all'].map((v) => `<button data-v="${v}" class="${S.period === v ? 'on' : ''}">${L('p_' + v)}</button>`).join('')}</div>
-    <div class="nav-period ${S.period === 'all' ? 'hidden' : ''}"><button onclick="shiftPeriod(-1)">‹</button><b>${label}</b><button onclick="shiftPeriod(1)" ${to >= S.today ? 'disabled' : ''}>›</button></div>
-    <div class="totals" style="margin-top:${S.period === 'all' ? 12 : 4}px">
-      <div class="card"><span class="muted">${L('expense')}</span><b class="num exp">${fmt(exp)}</b></div>
-      <div class="card"><span class="muted">${L('income')}</span><b class="num inc">${fmt(inc)}</b></div>
-      <div class="card"><span class="muted">${L('balance')}</span><b class="num">${inc - exp >= 0 ? '+' : '−'}${fmt(Math.abs(inc - exp))}</b></div>
+    <div class="pills" id="periodSeg">${['day','week','month','year','all'].map((v) => `<button data-v="${v}" class="${S.period === v ? 'on' : ''}">${L('p_' + v)}</button>`).join('')}</div>
+    ${S.period === 'all' ? '<div style="height:14px"></div>' : `<div class="nav-period"><button onclick="shiftPeriod(-1)" aria-label="‹">‹</button><b>${label}</b><button onclick="shiftPeriod(1)" aria-label="›" ${to >= S.today ? 'disabled' : ''}>›</button></div>`}
+    <div class="totals">
+      <div class="t t-exp"><span>${L('expense')}</span><b class="num">${fmt(exp)}</b></div>
+      <div class="t t-inc"><span>${L('income')}</span><b class="num">${fmt(inc)}</b></div>
+      <div class="t t-bal"><span>${L('balance')}</span><b class="num">${inc - exp >= 0 ? '+' : '−'}${fmt(Math.abs(inc - exp))}</b></div>
     </div>
-    <div style="margin-top:12px" class="seg type" id="typeSeg"><button data-v="expense" class="${S.statType === 'expense' ? 'on' : ''}">${L('expenses')}</button><button data-v="income" class="${S.statType === 'income' ? 'on' : ''}">${L('incomes')}</button></div>
+    <div class="seg type" id="typeSeg"><button data-v="expense" class="${S.statType === 'expense' ? 'on' : ''}">${L('expenses')}</button><button data-v="income" class="${S.statType === 'income' ? 'on' : ''}">${L('incomes')}</button></div>
     <div class="card" style="margin-top:12px"><div class="donut-wrap">${donut(parts, total)}
       <div class="legend">${parts.slice(0, 6).map((p) => `<div><i style="background:${p.cat.color}"></i><span>${esc(p.cat.name)}</span><b class="num">${Math.round(p.sum / total * 100)}%</b></div>`).join('') || `<span class="muted">${L('no_data')}</span>`}</div>
     </div></div>
-    ${buckets.length > 1 ? `<div class="card chart"><div class="muted" style="margin-bottom:6px">${L('dynamics')}</div>${barChart(buckets, S.statType === 'expense' ? 'var(--red)' : 'var(--green)')}</div>` : ''}
-    ${ins.length ? `<div class="card">${ins.map(([e, t]) => `<div class="insight"><span>${e}</span><span>${t}</span></div>`).join('')}</div>` : ''}
-    ${parts.length ? `<h2>${L('categories')}</h2><div class="card" style="padding:6px 16px">${parts.map((p) => `
-      <button class="catrow" onclick="filterCat(${p.id})" style="--c:${p.cat.color}${S.catFilter && S.catFilter !== p.id ? ';opacity:.45' : ''}">
-        <div class="ico" style="background:${p.cat.color}22">${p.cat.emoji}</div>
+    ${buckets.length > 1 ? `<div class="card chart"><div class="row between" style="margin-bottom:8px"><b>${L('dynamics')}</b><span class="muted">max ${fmt(Math.max(...buckets.map((b) => b.v)))}</span></div>${barChart(buckets, S.statType === 'expense' ? 'exp' : 'inc', true)}</div>` : ''}
+    ${ins.length ? `<div class="insights">${ins.map(([e, bg, t]) => `<div class="ins"><div class="e" style="background:${bg}">${e}</div>${t}</div>`).join('')}</div>` : ''}
+    ${parts.length ? `<h2>${L('categories')}</h2><div class="list" style="padding:6px 14px">${parts.map((p) => `
+      <button class="catrow" onclick="filterCat(${p.id})" style="--c:${p.cat.color}${S.catFilter && S.catFilter !== p.id ? ';opacity:.4' : ''}">
+        <div class="ico" style="background:${p.cat.color}26">${p.cat.emoji}</div>
         <div class="mid"><div class="row between"><b>${esc(p.cat.name)}</b><b class="num">${fmt(p.sum)}</b></div>
         <div class="bar"><i style="width:${(p.sum / parts[0].sum * 100).toFixed(1)}%"></i></div>
-        <div class="muted">${Math.round(p.sum / total * 100)}% · ${L('pcs', { n: typed.filter((t) => t.category_id === p.id).length })}</div></div>
+        <div class="muted">${Math.round(p.sum / total * 100)}%, ${L('pcs', { n: typed.filter((t) => t.category_id === p.id).length })}</div></div>
       </button>`).join('')}</div>` : ''}
-    <h2>${S.catFilter ? esc(catById(S.catFilter).name) + ` <a href="#" onclick="filterCat(null);return false" style="color:var(--accent);text-transform:none">${L('show_all')}</a>` : L('records')}</h2>
+    <h2>${S.catFilter ? esc(catById(S.catFilter).name) + ` <a href="#" onclick="filterCat(null);return false" style="font:600 14px var(--body)">${L('show_all')}</a>` : L('records')}</h2>
     ${txListHtml(filtered)}`;
 }
 function bindStats() {
@@ -608,7 +716,7 @@ function viewSettings() {
     </div>
     <h2>${L('get_now')}</h2>
     <div class="card" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-      ${['today', 'week', 'month'].map((k) => `<button class="btn sec" style="margin:0;background:var(--bg)" onclick="sendReport('${k}')">${L('r_' + k)}</button>`).join('')}
+      ${['today', 'week', 'month'].map((k) => `<button class="btn sec" style="margin:0;background:var(--canvas)" onclick="sendReport('${k}')">${L('r_' + k)}</button>`).join('')}
     </div>
     <button class="btn sec" onclick="exportCsv()">${L('export')}</button>
     <p class="muted" style="text-align:center;margin-top:20px">${L('quick_hint')}</p>
@@ -627,35 +735,52 @@ async function sendReport(kind) { try { await api('report_send', { kind }); hapt
 async function exportCsv() { try { await api('export_send'); haptic('ok'); toast(L('sent_bot')); } catch (e) { toast(e.message); } }
 
 // ================= Yozuv qo'shish / tahrirlash =================
-function openTx(id) {
+function openTx(id, presetCat) {
   const t = id ? S.txs.find((x) => x.id === id) : null;
-  const st = { type: t?.type || 'expense', cat: t?.category_id || null };
+  const pc = presetCat ? S.cats.find((c) => c.id === presetCat) : null;
+  const st = { type: t?.type || pc?.type || 'expense', cat: t?.category_id || pc?.id || null, amt: t ? String(t.amount) : '' };
+  const drawAmt = () => {
+    const el = $('#txAmt');
+    el.textContent = st.amt ? fmt(st.amt) : '0';
+    el.classList.toggle('zero', !st.amt);
+    el.style.color = st.type === 'expense' ? 'var(--red)' : 'var(--green)';
+  };
   const draw = () => {
     const cats = S.cats.filter((c) => c.type === st.type);
     if (!cats.some((c) => c.id === st.cat)) st.cat = null;
-    $('#txCats').innerHTML = cats.map((c) => `<button data-id="${c.id}" class="${c.id === st.cat ? 'on' : ''}"><span class="em">${c.emoji}</span>${esc(c.name)}</button>`).join('');
+    $('#txCats').innerHTML = cats.map((c) => `<button data-id="${c.id}" class="${c.id === st.cat ? 'on' : ''}" style="--c:${c.color}"><span class="em">${c.emoji}</span>${esc(c.name)}</button>`).join('');
     document.querySelectorAll('#txType button').forEach((b) => b.classList.toggle('on', b.dataset.v === st.type));
-    $('#txAmt').style.color = st.type === 'expense' ? 'var(--red)' : 'var(--green)';
+    drawAmt();
   };
   openSheet(`
     <div class="seg type" id="txType"><button data-v="expense">${L('expense')}</button><button data-v="income">${L('income')}</button></div>
-    <input class="amount num" id="txAmt" inputmode="numeric" placeholder="0" value="${t ? fmt(t.amount) : ''}" autocomplete="off">
-    <div class="amount-cur">${L('cur')}</div>
-    <div class="quick" id="txQuick">${[5000, 10000, 20000, 50000, 100000].map((n) => `<button data-n="${n}">+${n / 1000}k</button>`).join('')}</div>
+    <div class="amount-box"><div class="amount num" id="txAmt">0</div><div class="amount-cur">${L('cur')}</div></div>
     <div class="cats" id="txCats"></div>
-    <div class="field">📝<input id="txNote" placeholder="${L('note_ph')}" maxlength="200" value="${esc(t?.note || '')}"></div>
-    <div class="field">📅<input id="txDate" type="date" value="${t?.date || S.today}" max="${S.today}"></div>
+    <div class="meta">
+      <div class="field">📝<input id="txNote" placeholder="${L('note_ph')}" maxlength="200" value="${esc(t?.note || '')}"></div>
+      <div class="field">📅<input id="txDate" type="date" value="${t?.date || S.today}" max="${S.today}"></div>
+    </div>
+    <div class="keypad" id="txKeys">${['1','2','3','4','5','6','7','8','9','000','0','⌫'].map((k) => `<button data-k="${k}" aria-label="${k === '⌫' ? 'delete' : k}">${k}</button>`).join('')}</div>
     <button class="btn" id="txSave">${t ? L('save') : L('add')}</button>
     ${t ? `<button class="btn ghost" id="txDel">${L('del')}</button>` : ''}`);
   draw();
-  const amt = $('#txAmt');
-  amt.oninput = () => fmtInput(amt);
-  if (!t) setTimeout(() => amt.focus(), 300);
+  const press = (k) => {
+    if (k === '⌫') st.amt = st.amt.slice(0, -1);
+    else if (st.amt.length < 13) st.amt = (st.amt + k).replace(/^0+/, '');
+    haptic(); drawAmt();
+  };
+  $('#txKeys').onclick = (e) => { const k = e.target.closest('button')?.dataset.k; if (k) press(k); };
+  // Kompyuterda klaviaturadan ham yozsa bo'ladi
+  const onKey = (e) => {
+    if (!$('#sheet').classList.contains('on') || !$('#txKeys')) return document.removeEventListener('keydown', onKey);
+    if (document.activeElement?.tagName === 'INPUT') return;
+    if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') $('#txSave').click();
+  };
+  document.addEventListener('keydown', onKey);
   $('#txType').onclick = (e) => { if (e.target.dataset.v) { st.type = e.target.dataset.v; haptic(); draw(); } };
-  $('#txQuick').onclick = (e) => { const n = Number(e.target.dataset.n); if (n) { amt.value = fmt(parseNum(amt.value) + n); haptic(); } };
   $('#txCats').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st.cat = Number(b.dataset.id); haptic(); draw(); };
   $('#txSave').onclick = async () => {
-    const amount = parseNum(amt.value);
+    const amount = Number(st.amt) || 0;
     if (!amount) { haptic('heavy'); return toast(L('need_amount')); }
     if (!st.cat) { haptic('heavy'); return toast(L('need_cat')); }
     const btn = $('#txSave'); btn.disabled = true;
@@ -737,7 +862,7 @@ function admUsers(list) {
     ${!list.length ? '<div class="card empty">Topilmadi</div>' : `<div class="card" style="padding:4px 16px">${list.map((u) => `
       <div class="urow"><div class="row between"><b>${esc(u.first_name || '—')} ${u.username ? `<span class="muted">@${esc(u.username)}</span>` : ''}</b><span class="badge ${SUBK[u.sub.kind][0]}">${SUBK[u.sub.kind][1]}</span></div>
       <div class="muted">ID ${u.tg_id} · ${u.lang.toUpperCase()} · ${u.tx_count} yozuv · ${u.sub.until ? 'gacha: ' + dmy(u.sub.until) : ''}${u.bot_blocked ? ' · 🚫 botni bloklagan' : ''}</div>
-      <div class="btns"><button class="btn sm sec" style="background:var(--bg)" onclick="admGrant(${u.tg_id},30)">+30 kun</button><button class="btn sm sec" style="background:var(--bg)" onclick="admGrant(${u.tg_id},7)">+7 kun</button><button class="btn sm sec" style="background:var(--bg)" onclick="admGrantAsk(${u.tg_id})">Boshqa…</button></div>
+      <div class="btns"><button class="btn sm sec" style="background:var(--canvas)" onclick="admGrant(${u.tg_id},30)">+30 kun</button><button class="btn sm sec" style="background:var(--canvas)" onclick="admGrant(${u.tg_id},7)">+7 kun</button><button class="btn sm sec" style="background:var(--canvas)" onclick="admGrantAsk(${u.tg_id})">Boshqa…</button></div>
       </div>`).join('')}</div>`}`;
 }
 function admGrant(id, days) {
@@ -770,7 +895,7 @@ function admMsg() {
   return `
     <div class="card">
       <div class="muted" style="margin-bottom:6px">Xabar matni (HTML: &lt;b&gt;qalin&lt;/b&gt;, &lt;i&gt;kursiv&lt;/i&gt;)</div>
-      <div class="field" style="background:var(--bg)"><textarea id="mText" rows="6" placeholder="Masalan: Yangi imkoniyat qo'shildi! 🎉"></textarea></div>
+      <div class="field" style="background:var(--canvas)"><textarea id="mText" rows="6" placeholder="Masalan: Yangi imkoniyat qo'shildi! 🎉"></textarea></div>
       <div class="set"><div>Kimga</div><select id="mFilter"><option value="all">Hammaga</option><option value="paid">To'laganlarga</option><option value="trial">Sinovdagilarga</option><option value="expired">Obunasi tugaganlarga</option></select></div>
     </div>
     <div class="row"><button class="btn sec" onclick="admSend(true)">Sinov — o'zimga</button><button class="btn" onclick="admSend(false)">Yuborish</button></div>
